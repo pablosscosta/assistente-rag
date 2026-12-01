@@ -1,6 +1,6 @@
 import pytest
 
-from bots.models import Bot
+from bots.models import DEFAULT_MAX_DISTANCE, Bot
 from conftest import BotPackageFactory, HashingEmbedder, make_pdf
 from knowledge.ingestion import BotPackageError, load_bot_package
 from knowledge.models import Chunk, Document
@@ -103,6 +103,17 @@ def test_packages_of_different_bots_do_not_touch_each_other(
     assert Document.objects.filter(bot__slug="clinica").count() == 1
 
 
+def test_max_distance_comes_from_the_manifest_or_the_default(
+    make_bot_package: BotPackageFactory, embedder: HashingEmbedder
+) -> None:
+    custom = {"slug": "livraria", "name": "Livraria", "max_distance": 0.42}
+    load_bot_package(make_bot_package("livraria", manifest=custom), embedder)
+    load_bot_package(make_bot_package("clinica"), embedder)
+
+    assert Bot.objects.get(slug="livraria").max_distance == 0.42
+    assert Bot.objects.get(slug="clinica").max_distance == DEFAULT_MAX_DISTANCE
+
+
 @pytest.mark.parametrize(
     ("manifest", "message"),
     [
@@ -113,6 +124,8 @@ def test_packages_of_different_bots_do_not_touch_each_other(
             {"slug": "livraria", "name": "Livraria", "allowed_origins": ["https://x.com/"]},
             "allowed_origins",
         ),
+        ({"slug": "livraria", "name": "Livraria", "max_distance": 3}, "max_distance"),
+        ({"slug": "livraria", "name": "Livraria", "max_distance": "longe"}, "max_distance"),
     ],
 )
 def test_invalid_manifest_is_rejected(

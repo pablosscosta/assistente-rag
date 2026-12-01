@@ -2,7 +2,12 @@ from urllib.parse import urlsplit
 
 from django.contrib.postgres.fields import ArrayField
 from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+
+# Cosine distance. With bge-m3 on the demo documents, relevant chunks scored 0.26-0.46 and
+# questions about another subject 0.60 or more; the evaluation (ADR 0007) calibrates it.
+DEFAULT_MAX_DISTANCE = 0.5
 
 
 def validate_origin(value: str) -> None:
@@ -30,6 +35,15 @@ class Bot(models.Model):
         blank=True,
         help_text="Sites que podem embutir o widget deste bot.",
     )
+    max_distance = models.FloatField(
+        "distância máxima",
+        default=DEFAULT_MAX_DISTANCE,
+        validators=[MinValueValidator(0.0), MaxValueValidator(2.0)],
+        help_text=(
+            "Trechos mais distantes que isso não contam como resposta; se nenhum passar, "
+            "o assistente diz que não encontrou, sem chamar o modelo (0 = idêntico, 2 = oposto)."
+        ),
+    )
     is_active = models.BooleanField("ativo", default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -37,6 +51,12 @@ class Bot(models.Model):
     class Meta:
         verbose_name = "bot"
         ordering = ["name"]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(max_distance__gte=0) & models.Q(max_distance__lte=2),
+                name="bot_max_distance_between_0_and_2",
+            ),
+        ]
 
     def __str__(self) -> str:
         return self.name
