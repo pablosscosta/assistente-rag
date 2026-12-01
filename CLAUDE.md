@@ -2,23 +2,36 @@
 
 Chatbot de IA com RAG (geração aumentada por recuperação), open source e reaproveitável: qualquer site embute o assistente com uma tag `<script>` e ele responde com base nos documentos daquele site, citando as fontes. Uma instância atende vários sites (bots), cada um com os próprios documentos. A demonstração usa **dados fictícios** em domínios diferentes, para mostrar que o assistente se adapta a qualquer site; o acoplamento a um app real (o guia-promocoes) vem numa fase seguinte.
 
-## Stack (planejada)
+## Stack
 
-- **Backend** (`backend/`): Python 3.12, Django 6, Django REST Framework, rodando em ASGI (uvicorn) para responder em streaming (SSE).
-- **Banco**: PostgreSQL com `pgvector` (Neon no deploy; Postgres local em desenvolvimento).
-- **LLM**: modelo de pesos abertos por uma API compatível com a da OpenAI: Ollama em desenvolvimento, Groq (plano gratuito) na demo. **Embeddings**: modelo aberto multilíngue com `fastembed`, dentro da API (ADR 0004).
+- **Backend** (`backend/`): Python 3.12, Django 6; na semana 2 entram Django REST Framework e ASGI (uvicorn) para responder em streaming (SSE).
+- **Banco**: PostgreSQL com `pgvector` (Neon no deploy; `docker-compose.yml` na porta 5433 em desenvolvimento e nos testes).
+- **LLM e embeddings**: modelos de pesos abertos por APIs compatíveis com a da OpenAI, pelo SDK `openai` com URL, modelo e chave configuráveis (ADR 0004). LLM: Ollama (`qwen3:4b`) em desenvolvimento, Groq na demo. Embeddings: `bge-m3` (1024 dimensões) pelo Ollama em desenvolvimento e pelo Cloudflare Workers AI na demo.
 - **Widget** (`widget/`): Web Component em TypeScript strict, com Shadow DOM, empacotado pelo Vite em modo biblioteca e servido pela própria API.
 - **Testes**: pytest + pytest-django no backend; Vitest + Testing Library no widget.
 - **Qualidade**: Ruff no backend; ESLint + Prettier no widget. CI no GitHub Actions.
 - **Hospedagem**: API no Render gratuito + banco no Neon gratuito (ADR 0006). Nada no Netlify.
 
-## Organização (planejada)
+## Comandos
 
-- `backend/bots`: bots, origens permitidas e chaves.
-- `backend/knowledge`: fontes, documentos, trechos (chunks), embeddings e busca.
-- `backend/chat`: endpoint de conversa, prompt, citações e limites de uso.
-- `backend/evaluation`: conjunto de perguntas de teste e o comando `run_eval`.
-- `demo/`: bots e documentos fictícios, e páginas que embutem o widget.
+Na raiz: `docker compose up -d` (PostgreSQL + pgvector). Em `backend/`, com o venv `.venv` ativo:
+
+```bash
+ruff check . && ruff format --check .
+python manage.py check && python manage.py makemigrations --check --dry-run
+pytest
+python manage.py load_bot ../demo/bots/livraria
+python manage.py search livraria "posso trocar um livro?"
+python manage.py llm_check
+```
+
+## Organização
+
+- `backend/bots`: o modelo `Bot` (identificador, nome, origens permitidas).
+- `backend/knowledge`: documentos e trechos, leitura de Markdown/PDF (`parsing`), divisão em trechos (`chunking`), cliente de embeddings, ingestão de pacotes (`load_bot`) e busca (`search`).
+- `backend/chat`: cliente do LLM e `llm_check`; na semana 2, o endpoint de conversa, o prompt, as citações e os limites de uso.
+- `demo/bots/<slug>/`: pacotes fictícios (`bot.json` + `docs/`); `demo/pdf-sources/` tem o HTML de onde o PDF de exemplo foi gerado com o LibreOffice.
+- `scripts/measure_embeddings.py`: medição de memória que embasou a ADR 0004.
 - `docs/adr/`: decisões de arquitetura.
 
 ## Convenções do projeto
