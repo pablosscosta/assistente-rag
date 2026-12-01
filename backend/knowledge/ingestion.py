@@ -13,7 +13,7 @@ from typing import Any
 from django.core.exceptions import ValidationError
 from django.db import transaction
 
-from bots.models import Bot
+from bots.models import DEFAULT_MAX_DISTANCE, Bot
 from knowledge.chunking import ChunkDraft, chunk_sections
 from knowledge.embeddings import Embedder
 from knowledge.models import Chunk, Document
@@ -81,7 +81,7 @@ def _read_manifest(package_dir: Path) -> dict[str, Any]:
         raise BotPackageError(f"{manifest_path}: JSON inválido ({error}).") from error
     if not isinstance(manifest, dict):
         raise BotPackageError(f"{manifest_path}: o conteúdo deve ser um objeto JSON.")
-    unknown = set(manifest) - {"slug", "name", "allowed_origins"}
+    unknown = set(manifest) - {"slug", "name", "allowed_origins", "max_distance"}
     if unknown:
         raise BotPackageError(
             f"{manifest_path}: campos desconhecidos: {', '.join(sorted(unknown))}."
@@ -94,6 +94,7 @@ def _save_bot(manifest: dict[str, Any]) -> Bot:
     bot.slug = manifest.get("slug", "")
     bot.name = manifest.get("name", "")
     bot.allowed_origins = manifest.get("allowed_origins", [])
+    bot.max_distance = manifest.get("max_distance", DEFAULT_MAX_DISTANCE)
     try:
         bot.full_clean()
     except ValidationError as error:

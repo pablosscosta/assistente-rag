@@ -3,6 +3,8 @@
 - **Status:** aceita
 - **Data:** 2026-12-01
 
+> **Revisão (2026-12-01):** o Django REST Framework ficou de fora por enquanto; o endpoint de conversa é um stream assíncrono, que o DRF não facilita ([ADR 0009](0009-api-de-conversa.md)). Ele volta se surgir uma API de cadastro, como a ingestão pela API na fase 2.
+
 ## Contexto
 
 A API precisa ingerir documentos, buscar vetores, chamar o modelo e devolver a resposta em streaming. Também é preciso uma tela para o operador cadastrar bots e documentos.

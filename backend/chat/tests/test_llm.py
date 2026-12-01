@@ -1,4 +1,5 @@
-from collections.abc import Iterator
+import asyncio
+from collections.abc import AsyncIterator
 from io import StringIO
 from types import SimpleNamespace
 from typing import Any
@@ -14,17 +15,22 @@ def chunk(content: str | None) -> SimpleNamespace:
     return SimpleNamespace(choices=[SimpleNamespace(delta=SimpleNamespace(content=content))])
 
 
+async def _events(events: list[SimpleNamespace]) -> AsyncIterator[SimpleNamespace]:
+    for event in events:
+        yield event
+
+
 class FakeCompletionsAPI:
     def __init__(self, events: list[SimpleNamespace], error: Exception | None = None) -> None:
         self.events = events
         self.error = error
         self.requests: list[dict[str, Any]] = []
 
-    def create(self, **request: Any) -> Iterator[SimpleNamespace]:
+    async def create(self, **request: Any) -> AsyncIterator[SimpleNamespace]:
         self.requests.append(request)
         if self.error:
             raise self.error
-        return iter(self.events)
+        return _events(self.events)
 
 
 def make_llm(api: FakeCompletionsAPI) -> OpenAICompatibleLLM:
@@ -32,10 +38,17 @@ def make_llm(api: FakeCompletionsAPI) -> OpenAICompatibleLLM:
     return OpenAICompatibleLLM(client=client, model_name="qwen3:4b")
 
 
+def collect(llm: OpenAICompatibleLLM, messages: list[Message]) -> list[str]:
+    async def run() -> list[str]:
+        return [piece async for piece in llm.stream("Seja breve.", messages)]
+
+    return asyncio.run(run())
+
+
 def test_stream_yields_text_pieces_and_skips_empty_deltas() -> None:
     api = FakeCompletionsAPI([chunk("Olá"), chunk(None), chunk(", tudo bem?"), chunk("")])
 
-    pieces = list(make_llm(api).stream("Seja breve.", [Message("user", "Oi")]))
+    pieces = collect(make_llm(api), [Message("user", "Oi")])
 
     assert pieces == ["Olá", ", tudo bem?"]
     assert api.requests[0]["stream"] is True
@@ -50,7 +63,7 @@ def test_provider_errors_are_reported_with_the_model_name() -> None:
     api = FakeCompletionsAPI([], error=OpenAIError("limite diário atingido"))
 
     with pytest.raises(LLMError, match=r"qwen3:4b.*limite diário atingido"):
-        list(make_llm(api).stream("Seja breve.", [Message("user", "Oi")]))
+        collect(make_llm(api), [Message("user", "Oi")])
 
 
 def test_llm_check_prints_the_streamed_answer(monkeypatch: pytest.MonkeyPatch) -> None:

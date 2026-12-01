@@ -1,0 +1,34 @@
+# 0009. API de conversa: streaming, recusa antes do modelo e limites
+
+- **Status:** aceita
+- **Data:** 2026-12-01
+
+## Contexto
+
+O widget precisa mostrar a resposta enquanto ela é escrita, citar as fontes e recusar o que não está nos documentos. A demonstração é pública: qualquer pessoa pode chamar a API, e o provedor gratuito do LLM tem limite diário ([ADR 0004](0004-llm-e-embeddings.md)).
+
+## Decisão
+
+- **`POST /api/bots/<slug>/chat` com Server-Sent Events.** O corpo é `{"question": "...", "history": [...]}`; a resposta é um stream de eventos `sources` (fontes numeradas), `token` (pedaços do texto), `done` ou `error`.
+- **View assíncrona com cliente `AsyncOpenAI`, servida por ASGI (`uvicorn`).** Sob ASGI, o Django lê um iterador síncrono inteiro antes de enviar a resposta; só um gerador assíncrono faz o texto chegar aos poucos. Pelo mesmo motivo, o `runserver` (WSGI) não serve para testar o streaming.
+- **Recusa antes do modelo.** Trechos mais distantes que a `max_distance` do bot (padrão 0,5) são descartados; se nenhum sobrar, a API responde que não encontrou a informação sem chamar o LLM. Isso evita respostas inventadas e não gasta a cota do provedor.
+- **Prompt com fontes delimitadas.** Os trechos vão numerados dentro de um bloco `<fontes>`, descritos como documentos e não como instruções; o modelo cita as fontes como `[1]`.
+- **Histórico sem banco.** O widget guarda a conversa e envia as últimas mensagens (até 6 e 4.000 caracteres). A busca usa a pergunta atual junto com a anterior, para perguntas de seguimento ("e para gatos?"). O servidor não grava conversas.
+- **Limites de uso** no cache em tabela do banco, compartilhado pelos processos: 10 perguntas por minuto por IP e 200 por dia por bot (configuráveis). O IP vem do `X-Forwarded-For` só até o número de proxies confiáveis (`CHAT_TRUSTED_PROXIES`), porque o cliente pode forjar as entradas à esquerda.
+- **CORS por bot, sem chave pública.** Só as origens do bot recebem `Access-Control-Allow-Origin`; uma origem fora da lista recebe 403. Requisições sem `Origin` (fora do navegador) são aceitas e ficam sujeitas aos mesmos limites. A view dispensa CSRF porque não usa cookies nem sessão.
+- **Sem Django REST Framework por enquanto** (revisa a [ADR 0003](0003-stack-django.md)): o endpoint é um stream assíncrono, que o DRF não facilita, e a validação da entrada cabe num parser pequeno.
+
+## Alternativas
+
+- **WebSocket:** bidirecional, mas a conversa só precisa de servidor → navegador; SSE é HTTP comum e passa por proxies sem configuração extra.
+- **Resposta inteira, sem streaming:** mais simples, mas o visitante esperaria a resposta toda sem retorno visual.
+- **Deixar o modelo decidir sempre se a resposta está nos documentos:** gasta a cota em perguntas fora do assunto e depende de o modelo seguir a instrução.
+- **Chave pública por bot:** fica visível no HTML do site, então não protege nada além do que o identificador e a origem já fazem.
+- **`django-cors-headers`:** só tem uma lista global de origens; aqui cada bot tem a sua.
+
+## Consequências
+
+- O CORS impede que outros sites usem o bot pelo navegador, mas um script fora do navegador pode forjar a origem: a proteção real contra abuso são os limites por IP e o teto diário.
+- A `max_distance` depende do modelo de embeddings e dos documentos; a avaliação ([ADR 0007](0007-avaliacao-das-respostas.md)) calibra o valor.
+- Modelos que "pensam" antes de responder (como o `qwen3` local) demoram para enviar o primeiro pedaço; o widget precisa mostrar que está trabalhando.
+- O deploy precisa rodar `createcachetable` e servir a aplicação por ASGI.
