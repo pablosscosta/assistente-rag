@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.ruff_cache/
+.pytest_cache/
+staticfiles/
+
+# Node
+node_modules/
+dist/
+
+# Ambiente e sistema
+.env
+.env.local
+.DS_Store
