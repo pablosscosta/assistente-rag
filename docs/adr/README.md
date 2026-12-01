@@ -11,3 +11,4 @@ Cada arquivo registra uma decisão: o contexto, o que foi decidido, as alternati
 | [0005](0005-pgvector-no-neon.md) | PostgreSQL + pgvector |
 | [0006](0006-hospedagem-render-neon.md) | API no Render gratuito e banco no Neon gratuito |
 | [0007](0007-avaliacao-das-respostas.md) | Avaliação das respostas com perguntas de teste |
+| [0008](0008-divisao-em-trechos.md) | Divisão dos documentos em trechos por seção |

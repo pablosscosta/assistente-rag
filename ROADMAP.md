@@ -2,16 +2,17 @@
 
 ## MVP (cerca de 3 semanas)
 
-**Ingestão e busca**
-- Modelos `Bot`, `Source`, `Document` e `Chunk`, tudo isolado por bot.
-- Comando `ingest` para Markdown e PDF; divisão em trechos com sobreposição.
-- Primeiro, medir se o modelo de embeddings (`fastembed`) cabe nos 512 MB do Render junto com o Django.
-- Embeddings com modelo aberto e busca por similaridade no `pgvector` (índice HNSW).
-- Cliente de LLM compatível com a API da OpenAI, configurado para Ollama (local) ou Groq (demo).
+**Ingestão e busca** (pronto)
+- [x] Medição de memória dos embeddings: não cabem na API; `bge-m3` por provedor (ADR 0004).
+- [x] Modelos `Bot`, `Document` e `Chunk`, tudo isolado por bot.
+- [x] Comando `load_bot` para Markdown e PDF, com divisão em trechos por seção (ADR 0008).
+- [x] Busca por similaridade no `pgvector` (índice HNSW) e comando `search`.
+- [x] Cliente de LLM compatível com a API da OpenAI e comando `llm_check`.
+- [x] Pacotes fictícios de dois bots (livraria e clínica veterinária) e CI do backend.
 
 **Conversa**
 - `POST /api/bots/<bot>/chat` com resposta em streaming (SSE).
-- Resposta só com base nos trechos recuperados, com citação das fontes; recusa fora do escopo.
+- Resposta só com base nos trechos recuperados, com citação das fontes; recusa fora do escopo, usando também a distância dos trechos (perguntas de outro assunto ficam bem mais distantes).
 - Limites: por IP, teto diário global, tamanho máximo da pergunta e cache de perguntas idênticas.
 - CORS e chave pública por bot.
 
@@ -20,7 +21,6 @@
 - Aviso de "acordando o servidor" quando a API demora.
 
 **Demonstração com dados fictícios**
-- Dois bots de domínios diferentes, cada um com seus documentos fictícios.
 - Páginas de demonstração que embutem o widget, mostrando que ele se adapta a qualquer site.
 
 **Avaliação**

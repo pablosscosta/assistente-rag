@@ -27,7 +27,15 @@ Opções conferidas em 2026-12-01 (limites de planos gratuitos mudam; os número
   - **desenvolvimento:** Ollama, na máquina local;
   - **demonstração:** Groq, no plano gratuito.
   O modelo é escolhido pela avaliação ([ADR 0007](0007-avaliacao-das-respostas.md)), comparando candidatos como gpt-oss, Llama, Qwen e Gemma.
-- **Embeddings: modelo aberto e multilíngue rodando dentro da própria API**, com `fastembed` (ONNX, sem GPU). Candidato inicial: `multilingual-e5-small`. A primeira tarefa do MVP mede se ele cabe nos 512 MB junto com o Django; se não couber, o mesmo tipo de modelo é usado por um provedor (Cloudflare Workers AI ou Hugging Face).
+- **Embeddings: o modelo aberto e multilíngue `bge-m3` (1024 dimensões) por uma API compatível com a da OpenAI**, como o LLM: Ollama em desenvolvimento e Cloudflare Workers AI na demonstração (plano gratuito: 10 mil "neurons"/dia; o `bge-m3` gasta 1.075 por milhão de tokens, cerca de 9 milhões de tokens/dia). Cada ambiente indexa os documentos com o próprio provedor, e o modelo usado fica gravado em cada documento.
+- **Por que não rodar os embeddings dentro da API:** a primeira tarefa do MVP mediu modelos multilíngues com `fastembed` (ONNX, uma thread), com o script [`scripts/measure_embeddings.py`](../../scripts/measure_embeddings.py), em 2026-12-01. Nenhum cabe nos 512 MB do Render, porque o vocabulário multilíngue (cerca de 250 mil tokens) pesa mesmo nos modelos pequenos:
+
+  | Modelo | Memória com o modelo carregado | Acerto no 1º resultado (12 perguntas em pt-BR) |
+  |---|---|---|
+  | `paraphrase-multilingual-MiniLM-L12-v2` | 661 MB | 9/12 |
+  | `multilingual-e5-small` | 829 MB | 10/12 |
+  | `multilingual-e5-small` quantizado (int8) | 531 MB | não medido |
+  | `potion-multilingual-128M` | 1.295 MB (pico) | 7/12 |
 - **Interfaces no código** (`Protocol`) para o LLM e para os embeddings; os testes usam implementações falsas e nunca chamam provedor externo.
 - **Uso sob controle:** teto diário global abaixo do limite do provedor, limite por IP, tamanho máximo da pergunta e cache de perguntas idênticas. Atingido o teto, o widget avisa que a demo volta no dia seguinte.
 
@@ -36,7 +44,9 @@ Opções conferidas em 2026-12-01 (limites de planos gratuitos mudam; os número
 - **Claude (Anthropic):** respostas melhores e custo baixo por pergunta, mas a API não tem plano gratuito (créditos pré-pagos, mínimo de US$ 5) e o modelo é fechado.
 - **Gemini no plano gratuito:** custo zero, mas o modelo é fechado, os dados do plano gratuito podem ser usados pelo provedor e os limites mudam com frequência.
 - **Rodar o LLM no próprio servidor:** não cabe nos 512 MB do plano gratuito; exigiria uma máquina paga.
-- **Embeddings por API paga (Voyage, OpenAI):** boa qualidade, mas cria um segundo fornecedor e uma chave a mais para algo que um modelo pequeno resolve.
+- **Embeddings por API paga (Voyage, OpenAI):** boa qualidade, mas modelos fechados e pagos.
+- **Embeddings dentro da API (`fastembed`):** sem chamada externa, mas não cabem nos 512 MB (medição acima).
+- **Hospedagem paga com mais memória:** resolveria os embeddings locais, mas quebra o requisito de custo zero.
 
 ## Consequências
 
@@ -44,4 +54,5 @@ Opções conferidas em 2026-12-01 (limites de planos gratuitos mudam; os número
 - Trocar de provedor é configuração, não código. Trocar o modelo de embeddings exige reindexar os documentos, porque vetores de modelos diferentes não são comparáveis.
 - Modelos abertos menores erram mais ao citar e ao recusar; a avaliação mede isso antes de cada troca de modelo.
 - Num dia de muito acesso, a demo pode ficar indisponível até o dia seguinte.
-- Os embeddings locais aumentam o tempo de início do servidor (carregar o modelo), somado ao tempo de acordar do Render.
+- Cada pergunta faz duas chamadas externas na demonstração (embeddings e LLM); as duas usam o mesmo cliente (`openai`), com URL, modelo e chave configuráveis.
+- O Ollama e o Cloudflare servem o mesmo modelo, mas com execuções diferentes: os vetores não são idênticos, por isso um banco nunca mistura documentos indexados por provedores diferentes.
