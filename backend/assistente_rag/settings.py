@@ -66,6 +66,21 @@ DATABASES = {"default": dj_database_url.parse(env.get_str("DATABASE_URL"))}
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
+# Usage counters for the chat live here: a table shared by every worker (createcachetable).
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+        "LOCATION": "cache",
+    }
+}
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "root": {"handlers": ["console"], "level": "INFO"},
+}
+
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
@@ -90,3 +105,14 @@ EMBEDDING_API_KEY = env.get_optional_str("EMBEDDING_API_KEY")
 LLM_BASE_URL = env.get_str("LLM_BASE_URL", default="http://localhost:11434/v1")
 LLM_MODEL = env.get_str("LLM_MODEL", default="qwen3:4b")
 LLM_API_KEY = env.get_optional_str("LLM_API_KEY")
+
+# Chat limits for a public demo (ADR 0009). The daily limit per bot stays below the free
+# quota of the LLM provider, so the demo stops gracefully instead of failing.
+CHAT_MAX_QUESTION_CHARS = env.get_int("CHAT_MAX_QUESTION_CHARS", default=500)
+CHAT_MAX_HISTORY_MESSAGES = env.get_int("CHAT_MAX_HISTORY_MESSAGES", default=6)
+CHAT_MAX_HISTORY_CHARS = env.get_int("CHAT_MAX_HISTORY_CHARS", default=4000)
+CHAT_SEARCH_RESULTS = env.get_int("CHAT_SEARCH_RESULTS", default=4)
+CHAT_RATE_LIMIT_PER_MINUTE = env.get_int("CHAT_RATE_LIMIT_PER_MINUTE", default=10)
+CHAT_DAILY_LIMIT_PER_BOT = env.get_int("CHAT_DAILY_LIMIT_PER_BOT", default=200)
+# Proxies in front of the app that append to X-Forwarded-For (Render: 1). 0 ignores the header.
+CHAT_TRUSTED_PROXIES = env.get_int("CHAT_TRUSTED_PROXIES", default=0)

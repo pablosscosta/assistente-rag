@@ -3,12 +3,45 @@ import math
 import re
 import unicodedata
 import zlib
-from collections.abc import Callable, Sequence
+from collections.abc import AsyncIterator, Callable, Iterator, Sequence
 from pathlib import Path
 
 import pytest
+from django.core.cache import cache
 
+from chat.llm import LLMError, Message
 from knowledge.models import EMBEDDING_DIMENSIONS
+
+
+@pytest.fixture(autouse=True)
+def _isolated_cache() -> Iterator[None]:
+    """Usage-limit counters live in the cache; tests must not share them."""
+    cache.clear()
+    yield
+    cache.clear()
+
+
+class FakeLLM:
+    """Stand-in for a real model: streams a fixed answer and records what it was sent."""
+
+    model_name = "test-llm"
+
+    def __init__(self, pieces: Sequence[str] = ("Resposta", " de teste."), fail: bool = False):
+        self.pieces = list(pieces)
+        self.fail = fail
+        self.calls: list[tuple[str, list[Message]]] = []
+
+    async def stream(self, system: str, messages: Sequence[Message]) -> AsyncIterator[str]:
+        self.calls.append((system, list(messages)))
+        if self.fail:
+            raise LLMError("modelo fora do ar")
+        for piece in self.pieces:
+            yield piece
+
+
+@pytest.fixture
+def llm() -> FakeLLM:
+    return FakeLLM()
 
 
 class HashingEmbedder:
