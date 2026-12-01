@@ -10,11 +10,13 @@
 - [x] Cliente de LLM compatível com a API da OpenAI e comando `llm_check`.
 - [x] Pacotes fictícios de dois bots (livraria e clínica veterinária) e CI do backend.
 
-**Conversa**
-- `POST /api/bots/<bot>/chat` com resposta em streaming (SSE).
-- Resposta só com base nos trechos recuperados, com citação das fontes; recusa fora do escopo, usando também a distância dos trechos (perguntas de outro assunto ficam bem mais distantes).
-- Limites: por IP, teto diário global, tamanho máximo da pergunta e cache de perguntas idênticas.
-- CORS e chave pública por bot.
+**Conversa** (pronto)
+- [x] `POST /api/bots/<bot>/chat` com resposta em streaming (SSE), view assíncrona em ASGI.
+- [x] Resposta só com base nos trechos recuperados, com citação das fontes; recusa sem chamar o modelo quando nenhum trecho passa da distância máxima do bot.
+- [x] Histórico enviado pelo cliente, sem guardar conversas.
+- [x] Limites: por IP por minuto, teto diário por bot e tamanho máximo da pergunta e do histórico.
+- [x] CORS por bot (sem chave pública: ADR 0009).
+- [ ] Cache de perguntas idênticas (semana 3).
 
 **Widget**
 - Web Component com Shadow DOM, embutido com uma tag `<script>`.

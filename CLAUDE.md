@@ -4,7 +4,7 @@ Chatbot de IA com RAG (geração aumentada por recuperação), open source e rea
 
 ## Stack
 
-- **Backend** (`backend/`): Python 3.12, Django 6; na semana 2 entram Django REST Framework e ASGI (uvicorn) para responder em streaming (SSE).
+- **Backend** (`backend/`): Python 3.12, Django 6 em ASGI (`uvicorn`); a conversa é uma view assíncrona que responde em streaming (SSE). Sem Django REST Framework por enquanto (ADR 0009).
 - **Banco**: PostgreSQL com `pgvector` (Neon no deploy; `docker-compose.yml` na porta 5433 em desenvolvimento e nos testes).
 - **LLM e embeddings**: modelos de pesos abertos por APIs compatíveis com a da OpenAI, pelo SDK `openai` com URL, modelo e chave configuráveis (ADR 0004). LLM: Ollama (`qwen3:4b`) em desenvolvimento, Groq na demo. Embeddings: `bge-m3` (1024 dimensões) pelo Ollama em desenvolvimento e pelo Cloudflare Workers AI na demo.
 - **Widget** (`widget/`): Web Component em TypeScript strict, com Shadow DOM, empacotado pelo Vite em modo biblioteca e servido pela própria API.
@@ -23,13 +23,15 @@ pytest
 python manage.py load_bot ../demo/bots/livraria
 python manage.py search livraria "posso trocar um livro?"
 python manage.py llm_check
+python manage.py createcachetable  # contadores dos limites de uso
+uvicorn assistente_rag.asgi:application --port 8000  # o runserver não faz streaming
 ```
 
 ## Organização
 
-- `backend/bots`: o modelo `Bot` (identificador, nome, origens permitidas).
+- `backend/bots`: o modelo `Bot` (identificador, nome, origens permitidas, distância máxima).
 - `backend/knowledge`: documentos e trechos, leitura de Markdown/PDF (`parsing`), divisão em trechos (`chunking`), cliente de embeddings, ingestão de pacotes (`load_bot`) e busca (`search`).
-- `backend/chat`: cliente do LLM e `llm_check`; na semana 2, o endpoint de conversa, o prompt, as citações e os limites de uso.
+- `backend/chat`: endpoint de conversa (`views`), validação e fluxo da resposta em eventos SSE (`conversation`), prompt (`prompt`), limites de uso (`limits`), textos para o visitante (`messages`) e cliente assíncrono do LLM (`llm`).
 - `demo/bots/<slug>/`: pacotes fictícios (`bot.json` + `docs/`); `demo/pdf-sources/` tem o HTML de onde o PDF de exemplo foi gerado com o LibreOffice.
 - `scripts/measure_embeddings.py`: medição de memória que embasou a ADR 0004.
 - `docs/adr/`: decisões de arquitetura.
