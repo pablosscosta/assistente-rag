@@ -5,9 +5,9 @@ from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
-# Cosine distance. With bge-m3 on the demo documents, relevant chunks scored 0.26-0.46 and
-# questions about another subject 0.60 or more; the evaluation (ADR 0007) calibrates it.
-DEFAULT_MAX_DISTANCE = 0.5
+# Cosine distance, calibrated by the evaluation (ADR 0007): with bge-m3 on the demo documents,
+# the farthest expected source scored 0.524 and the closest out-of-scope question 0.586.
+DEFAULT_MAX_DISTANCE = 0.55
 
 
 def validate_origin(value: str) -> None:
