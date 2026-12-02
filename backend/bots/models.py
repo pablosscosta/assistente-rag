@@ -8,6 +8,7 @@ from django.db import models
 # Cosine distance, calibrated by the evaluation (ADR 0007): with bge-m3 on the demo documents,
 # the farthest expected source scored 0.524 and the closest out-of-scope question 0.586.
 DEFAULT_MAX_DISTANCE = 0.55
+MAX_SUGGESTED_QUESTIONS = 4
 
 
 def validate_origin(value: str) -> None:
@@ -43,6 +44,14 @@ class Bot(models.Model):
             "Trechos mais distantes que isso não contam como resposta; se nenhum passar, "
             "o assistente diz que não encontrou, sem chamar o modelo (0 = idêntico, 2 = oposto)."
         ),
+    )
+    suggested_questions = ArrayField(
+        models.CharField(max_length=120),
+        size=MAX_SUGGESTED_QUESTIONS,
+        verbose_name="perguntas sugeridas",
+        default=list,
+        blank=True,
+        help_text="Aparecem como botões quando o visitante abre o widget.",
     )
     is_active = models.BooleanField("ativo", default=True)
     created_at = models.DateTimeField(auto_now_add=True)

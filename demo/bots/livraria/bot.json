@@ -1,5 +1,12 @@
 {
   "slug": "livraria",
   "name": "Livraria Página Viva",
-  "allowed_origins": ["http://localhost:5173"]
+  "allowed_origins": [
+    "http://localhost:5173"
+  ],
+  "suggested_questions": [
+    "Ganhei um livro de presente, posso trocar?",
+    "Quanto custa o frete?",
+    "Quando é o clube de leitura?"
+  ]
 }

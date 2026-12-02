@@ -81,7 +81,13 @@ def _read_manifest(package_dir: Path) -> dict[str, Any]:
         raise BotPackageError(f"{manifest_path}: JSON inválido ({error}).") from error
     if not isinstance(manifest, dict):
         raise BotPackageError(f"{manifest_path}: o conteúdo deve ser um objeto JSON.")
-    unknown = set(manifest) - {"slug", "name", "allowed_origins", "max_distance"}
+    unknown = set(manifest) - {
+        "slug",
+        "name",
+        "allowed_origins",
+        "max_distance",
+        "suggested_questions",
+    }
     if unknown:
         raise BotPackageError(
             f"{manifest_path}: campos desconhecidos: {', '.join(sorted(unknown))}."
@@ -95,6 +101,7 @@ def _save_bot(manifest: dict[str, Any]) -> Bot:
     bot.name = manifest.get("name", "")
     bot.allowed_origins = manifest.get("allowed_origins", [])
     bot.max_distance = manifest.get("max_distance", DEFAULT_MAX_DISTANCE)
+    bot.suggested_questions = manifest.get("suggested_questions", [])
     try:
         bot.full_clean()
     except ValidationError as error:

@@ -23,14 +23,10 @@ PREFLIGHT_MAX_AGE_SECONDS = 600
 # may call the bot from a browser is decided by its allowed origins (CORS, ADR 0009).
 @csrf_exempt
 async def chat(request: HttpRequest, slug: str) -> HttpResponse:
-    bot = await Bot.objects.filter(slug=slug, is_active=True).afirst()
-    if bot is None:
-        return _error(404, messages.BOT_NOT_FOUND)
-
-    origin = request.headers.get("Origin")
-    if origin is not None and origin not in bot.allowed_origins:
-        return _error(403, messages.ORIGIN_NOT_ALLOWED)
-    cors = _cors_headers(origin)
+    resolved = await _resolve_bot(request, slug)
+    if isinstance(resolved, HttpResponse):
+        return resolved
+    bot, cors = resolved
 
     if request.method == "OPTIONS":
         return HttpResponse(status=204, headers=cors | _preflight_headers())
@@ -55,6 +51,32 @@ async def chat(request: HttpRequest, slug: str) -> HttpResponse:
         # Proxies must pass each event on as it is written, not buffer the whole answer.
         headers=cors | {"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
+
+
+async def bot_info(request: HttpRequest, slug: str) -> HttpResponse:
+    """What the widget shows before the first question: the bot's name and suggestions."""
+    resolved = await _resolve_bot(request, slug)
+    if isinstance(resolved, HttpResponse):
+        return resolved
+    bot, cors = resolved
+    if request.method != "GET":
+        return HttpResponse(status=405, headers=cors | {"Allow": "GET"})
+    return JsonResponse(
+        {"name": bot.name, "suggested_questions": bot.suggested_questions}, headers=cors
+    )
+
+
+async def _resolve_bot(
+    request: HttpRequest, slug: str
+) -> tuple[Bot, dict[str, str]] | HttpResponse:
+    """The active bot and the CORS headers for this request, or the error to return."""
+    bot = await Bot.objects.filter(slug=slug, is_active=True).afirst()
+    if bot is None:
+        return _error(404, messages.BOT_NOT_FOUND)
+    origin = request.headers.get("Origin")
+    if origin is not None and origin not in bot.allowed_origins:
+        return _error(403, messages.ORIGIN_NOT_ALLOWED)
+    return bot, _cors_headers(origin)
 
 
 async def _encode(events: AsyncIterator[ChatEvent]) -> AsyncIterator[bytes]:

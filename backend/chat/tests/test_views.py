@@ -42,6 +42,7 @@ def bots(
             "allowed_origins": [f"https://{slug}.exemplo"],
             # The hashing embedder is cruder than a real model: unrelated texts sit near 1.0.
             "max_distance": 0.9,
+            "suggested_questions": [f"Pergunta sobre {name}?"],
         }
         load_bot_package(make_bot_package(slug, docs=docs, manifest=manifest), embedder)
 
@@ -193,10 +194,10 @@ def test_invalid_question_returns_a_readable_error_the_widget_can_read() -> None
 
 @override_settings(CHAT_RATE_LIMIT_PER_MINUTE=2)
 def test_too_many_questions_from_one_visitor_are_limited(llm: FakeLLM) -> None:
-    for _ in range(2):
-        assert request_chat(payload={"question": "frete grátis?"})[0].status_code == 200
+    for question in ("frete grátis?", "trocas de livros?"):
+        assert request_chat(payload={"question": question})[0].status_code == 200
 
-    response, _ = request_chat(payload={"question": "frete grátis?"})
+    response, _ = request_chat(payload={"question": "nota fiscal?"})
 
     assert response.status_code == 429
     assert "Muitas perguntas" in json.loads(response.content)["error"]
@@ -208,7 +209,7 @@ def test_too_many_questions_from_one_visitor_are_limited(llm: FakeLLM) -> None:
 def test_daily_limit_is_counted_per_bot() -> None:
     assert request_chat(payload={"question": "frete grátis?"})[0].status_code == 200
 
-    limited, _ = request_chat(payload={"question": "frete grátis?"})
+    limited, _ = request_chat(payload={"question": "trocas de livros?"})
     other_bot, _ = request_chat(
         slug="clinica", payload={"question": "vacinas?"}, origin="https://clinica.exemplo"
     )
@@ -236,3 +237,28 @@ def test_client_ip_trusts_forwarded_for_only_as_far_as_our_proxies(
 
     with override_settings(CHAT_TRUSTED_PROXIES=trusted_proxies):
         assert client_ip(request) == expected
+
+
+def get_bot_info(slug: str = "livraria", origin: str | None = LIVRARIA_ORIGIN, method: str = "get"):
+    async def run() -> HttpResponseBase:
+        headers = {"Origin": origin} if origin else {}
+        return await getattr(AsyncClient(), method)(f"/api/bots/{slug}/", headers=headers)
+
+    return async_to_sync(run)()
+
+
+def test_bot_info_gives_the_widget_its_name_and_suggestions() -> None:
+    response = get_bot_info()
+
+    assert response.status_code == 200
+    assert json.loads(response.content) == {
+        "name": "Livraria Página Viva",
+        "suggested_questions": ["Pergunta sobre Livraria Página Viva?"],
+    }
+    assert response["Access-Control-Allow-Origin"] == LIVRARIA_ORIGIN
+
+
+def test_bot_info_follows_the_same_origin_rules_as_the_chat() -> None:
+    assert get_bot_info(origin="https://clinica.exemplo").status_code == 403
+    assert get_bot_info(slug="inexistente").status_code == 404
+    assert get_bot_info(method="post").status_code == 405
