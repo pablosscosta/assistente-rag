@@ -23,6 +23,7 @@ pytest
 python manage.py load_bot ../demo/bots/livraria
 python manage.py search livraria "posso trocar um livro?"
 python manage.py llm_check
+python manage.py run_eval ../demo/bots/livraria ../demo/bots/clinica --output ../docs/eval/<rodada>.md
 python manage.py createcachetable  # contadores dos limites de uso
 uvicorn assistente_rag.asgi:application --port 8000  # o runserver não faz streaming
 ```
@@ -36,7 +37,9 @@ Em `widget/`: `npm run format:check && npm run lint && npm test && npm run build
 - `backend/chat`: endpoint de conversa (`views`), validação e fluxo da resposta em eventos SSE (`conversation`), prompt (`prompt`), limites de uso (`limits`), textos para o visitante (`messages`) e cliente assíncrono do LLM (`llm`).
 - `widget/src`: o Web Component (`widget.ts`), a montagem pela tag `<script>` (`mount.ts`, `main.ts`), o cliente da API (`api.ts`), o leitor de SSE (`sse.ts`), os textos (`messages.ts`) e os estilos (`styles.ts`). Testes no Shadow DOM: consultar por texto ou rótulo, conferir `hidden` e digitar com `fireEvent` (o jsdom e o `user-event` falham ali).
 - `widget/demo/`: páginas fictícias da livraria e da clínica que embutem o widget.
-- `demo/bots/<slug>/`: pacotes fictícios (`bot.json` + `docs/`); `demo/pdf-sources/` tem o HTML de onde o PDF de exemplo foi gerado com o LibreOffice.
+- `backend/evaluation`: perguntas de teste (`cases`), verificações determinísticas (`checks`), execução (`runner`), relatório (`report`) e o comando `run_eval`.
+- `docs/eval/`: relatórios das rodadas de avaliação.
+- `demo/bots/<slug>/`: pacotes fictícios (`bot.json` + `docs/` + `eval.toml` com as perguntas de teste); `demo/pdf-sources/` tem o HTML de onde o PDF de exemplo foi gerado com o LibreOffice.
 - `scripts/`: medições que embasaram a ADR 0004 (`measure_embeddings.py`, memória dos embeddings; `compare_llms.py`, tempo e acertos dos LLMs locais).
 - `docs/adr/`: decisões de arquitetura.
 
@@ -50,3 +53,4 @@ Em `widget/`: `npm run format:check && npm run lint && npm test && npm run build
 - Segredos só por variáveis de ambiente; `.env.example` sempre atualizado.
 - Textos da interface em pt-BR; código e nomes em inglês.
 - Toda decisão de arquitetura relevante ganha uma ADR em `docs/adr/`.
+- **Mudou prompt, modelo, trechos ou distância? Rode o `run_eval` antes e depois** e versione o relatório em `docs/eval/`; só fica a mudança que não piorar os números.

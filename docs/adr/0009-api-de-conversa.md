@@ -11,7 +11,7 @@ O widget precisa mostrar a resposta enquanto ela é escrita, citar as fontes e r
 
 - **`POST /api/bots/<slug>/chat` com Server-Sent Events.** O corpo é `{"question": "...", "history": [...]}`; a resposta é um stream de eventos `sources` (fontes numeradas), `token` (pedaços do texto), `done` ou `error`.
 - **View assíncrona com cliente `AsyncOpenAI`, servida por ASGI (`uvicorn`).** Sob ASGI, o Django lê um iterador síncrono inteiro antes de enviar a resposta; só um gerador assíncrono faz o texto chegar aos poucos. Pelo mesmo motivo, o `runserver` (WSGI) não serve para testar o streaming.
-- **Recusa antes do modelo.** Trechos mais distantes que a `max_distance` do bot (padrão 0,5) são descartados; se nenhum sobrar, a API responde que não encontrou a informação sem chamar o LLM. Isso evita respostas inventadas e não gasta a cota do provedor.
+- **Recusa antes do modelo.** Trechos mais distantes que a `max_distance` do bot (padrão 0,55, calibrado pela avaliação da [ADR 0007](0007-avaliacao-das-respostas.md)) são descartados; se nenhum sobrar, a API responde que não encontrou a informação sem chamar o LLM. Isso evita respostas inventadas e não gasta a cota do provedor.
 - **Prompt com fontes delimitadas.** Os trechos vão numerados dentro de um bloco `<fontes>`, descritos como documentos e não como instruções; o modelo cita as fontes como `[1]`.
 - **Histórico sem banco.** O widget guarda a conversa e envia as últimas mensagens (até 6 e 4.000 caracteres). A busca usa a pergunta atual junto com a anterior, para perguntas de seguimento ("e para gatos?"). O servidor não grava conversas.
 - **Limites de uso** no cache em tabela do banco, compartilhado pelos processos: 10 perguntas por minuto por IP e 200 por dia por bot (configuráveis). O IP vem do `X-Forwarded-For` só até o número de proxies confiáveis (`CHAT_TRUSTED_PROXIES`), porque o cliente pode forjar as entradas à esquerda.
@@ -29,6 +29,6 @@ O widget precisa mostrar a resposta enquanto ela é escrita, citar as fontes e r
 ## Consequências
 
 - O CORS impede que outros sites usem o bot pelo navegador, mas um script fora do navegador pode forjar a origem: a proteção real contra abuso são os limites por IP e o teto diário.
-- A `max_distance` depende do modelo de embeddings e dos documentos; a avaliação ([ADR 0007](0007-avaliacao-das-respostas.md)) calibra o valor.
+- A `max_distance` depende do modelo de embeddings e dos documentos; a avaliação ([ADR 0007](0007-avaliacao-das-respostas.md)) calibra o valor. Com os documentos de demonstração, a margem é pequena (fonte certa mais distante em 0,524, pergunta fora do assunto mais próxima em 0,586).
 - O primeiro pedaço da resposta pode demorar (no modelo local em CPU, dezenas de segundos); o widget precisa mostrar que está trabalhando.
 - O deploy precisa rodar `createcachetable` e servir a aplicação por ASGI.

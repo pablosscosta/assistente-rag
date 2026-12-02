@@ -44,6 +44,18 @@ def get_int(name: str, default: int) -> int:
         ) from error
 
 
+def get_float(name: str, default: float) -> float:
+    raw = os.environ.get(name)
+    if raw is None:
+        return default
+    try:
+        return float(raw)
+    except ValueError as error:
+        raise ImproperlyConfigured(
+            f"Environment variable {name} must be a number, got {raw!r}."
+        ) from error
+
+
 def get_list(name: str, default: list[str]) -> list[str]:
     raw = os.environ.get(name)
     if raw is None:

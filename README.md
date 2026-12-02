@@ -33,6 +33,7 @@ Com o modelo local (`gemma3:4b` rodando na CPU), uma resposta leva cerca de meio
 - `load_bot`: carrega o pacote, divide os documentos em trechos por seção, gera os embeddings e indexa só o que mudou; documentos removidos do pacote saem do índice.
 - `search`: busca semântica nos documentos de um bot, mostrando o documento e a seção de cada trecho.
 - `llm_check`: confere se o modelo de linguagem configurado responde.
+- `run_eval`: roda as perguntas de teste do bot (`eval.toml`) com o modelo de verdade e gera um relatório em [`docs/eval/`](docs/eval/) com busca, acertos, recusas e calibração da distância máxima.
 - Admin do Django para bots e documentos.
 
 ## Tecnologias
@@ -98,7 +99,10 @@ python manage.py load_bot ../demo/bots/livraria
 python manage.py load_bot ../demo/bots/clinica
 python manage.py search livraria "posso trocar um livro que ganhei de presente?"
 python manage.py llm_check
+python manage.py run_eval ../demo/bots/livraria ../demo/bots/clinica --output ../docs/eval/minha-rodada.md
 ```
+
+O `run_eval` usa o modelo configurado e leva alguns minutos no modelo local (cerca de 30 s por pergunta que chega ao LLM).
 
 Para conversar pela API, suba o servidor ASGI (o `runserver` não envia o streaming aos poucos) e, em outro terminal, faça uma pergunta:
 
@@ -140,6 +144,7 @@ Os testes do backend precisam do PostgreSQL do `docker compose` e cobrem:
 - **busca:** ordenação por similaridade, isolamento entre bots e recusa de vetores de outro modelo;
 - **clientes de embeddings e LLM:** lotes, ordem, dimensões e erros do provedor, com APIs simuladas;
 - **conversa:** validação da pergunta e do histórico, ordem dos eventos SSE, recusa sem chamar o modelo, documentos tratados como dados no prompt, falha do modelo, CORS por bot, limites por minuto e por dia, e IP atrás de proxy;
+- **avaliação:** leitura e validação do `eval.toml`, cada verificação das respostas (fatos, citação, recusa indevida, premissa errada, manipulação), o relatório e o `run_eval` de ponta a ponta;
 - **comandos** `load_bot`, `search` e `llm_check`.
 
 Os testes do widget simulam a API com o MSW (uma requisição sem simulação falha o teste) e cobrem:
@@ -151,6 +156,7 @@ O CI roda em PRs e pushes na `main`, separado por pasta: o do backend quando mud
 
 ## Decisões e aprendizados
 
+- **Qualidade medida, não suposta:** 32 perguntas de teste, verificadas sem um modelo dando nota, levaram o modelo local de 29 para 31 acertos: o prompt passou a corrigir perguntas com premissa errada, a distância máxima foi calibrada com as distâncias medidas e a temperatura baixa tornou as rodadas reproduzíveis ([ADR 0007](docs/adr/0007-avaliacao-das-respostas.md)).
 - **Medir antes de decidir:** a ideia era gerar os embeddings dentro da API, mas a medição mostrou que nenhum modelo multilíngue cabe nos 512 MB da hospedagem gratuita (o menor ocupou 531 MB só carregado). O vocabulário multilíngue é o que pesa. O mesmo modelo aberto passou a ser servido por um provedor ([ADR 0004](docs/adr/0004-llm-e-embeddings.md)).
 - **Trechos por seção, com contexto:** FAQs já vêm divididos por assunto, e o título da seção entra no vetor, porque uma resposta curta sozinha não diz do que trata ([ADR 0008](docs/adr/0008-divisao-em-trechos.md)).
 - **Streaming de verdade exige código assíncrono:** sob ASGI, o Django lê um iterador síncrono inteiro antes de enviar; por isso a conversa usa uma view assíncrona com `AsyncOpenAI`, e o `runserver` (WSGI) não serve para testá-la ([ADR 0009](docs/adr/0009-api-de-conversa.md)).
@@ -161,7 +167,7 @@ Todas as decisões estão em [docs/adr](docs/adr/).
 
 ## Próximos passos
 
-A avaliação com perguntas de teste, o cache de perguntas repetidas e o deploy estão no [ROADMAP](ROADMAP.md).
+O cache de perguntas repetidas, as perguntas sugeridas no widget e o deploy estão no [ROADMAP](ROADMAP.md).
 
 ## Licença
 
