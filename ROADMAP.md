@@ -18,16 +18,18 @@
 - [x] CORS por bot (sem chave pública: ADR 0009).
 - [ ] Cache de perguntas idênticas (semana 3).
 
-**Widget**
-- Web Component com Shadow DOM, embutido com uma tag `<script>`.
-- Aviso de "acordando o servidor" quando a API demora.
+**Widget** (pronto)
+- [x] Web Component com Shadow DOM, embutido com uma tag `<script>`; `widget.js` sem dependências.
+- [x] Resposta em streaming com fontes, avisos de "Pensando…" e "Acordando o servidor…", erros e limites.
+- [ ] Servir o `widget.js` pela própria API no deploy (semana 3).
 
-**Demonstração com dados fictícios**
-- Páginas de demonstração que embutem o widget, mostrando que ele se adapta a qualquer site.
+**Demonstração com dados fictícios** (pronto)
+- [x] Duas páginas (livraria e clínica) com o mesmo widget e bots diferentes.
 
 **Avaliação**
-- Conjunto de perguntas de teste (esperadas, fora do escopo e tentativas de prompt injection).
-- Comando `run_eval`: métricas de busca (acerto nos k primeiros, MRR) e de resposta (cita fonte, recusa quando deve), com relatório em `docs/eval/`.
+- Conjunto de perguntas de teste (esperadas, fora do escopo, com premissa errada e tentativas de prompt injection).
+- Comando `run_eval`: métricas de busca (acerto nos k primeiros, MRR) e de resposta (cita fonte, recusa quando deve e só quando deve), com relatório em `docs/eval/`.
+- Ajustar o prompt, medindo antes e depois, para perguntas com premissa errada: em "a vacina antirrábica é aplicada a partir dos 2 meses?", o modelo local respondeu "Não encontrei essa informação. A vacina antirrábica é aplicada a partir dos 4 meses [1]" em vez de corrigir direto ("Não, a partir dos 4 meses [1]"). O prompt hoje não separa "as fontes não tratam do assunto" de "as fontes contradizem a pergunta".
 
 **Entrega**
 - CI (backend e widget), deploy no Render + Neon, README completo.
