@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Livraria Página Viva (fictícia)</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: Georgia, "Times New Roman", serif;
+        background: #fdf6ec;
+        color: #3b2a1a;
+      }
+      header {
+        background: #7c2d12;
+        color: #fff7ed;
+        padding: 32px 20px;
+        text-align: center;
+      }
+      header h1 {
+        margin: 0;
+        font-size: 2.4rem;
+      }
+      main {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 32px 20px 120px;
+        line-height: 1.7;
+      }
+      .books {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+        gap: 16px;
+      }
+      .book {
+        background: #fff;
+        border: 1px solid #ead7c0;
+        border-radius: 8px;
+        padding: 16px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Livraria Página Viva</h1>
+      <p>Livros novos e usados no centro da cidade · site fictício</p>
+    </header>
+    <main>
+      <h2>Destaques da semana</h2>
+      <div class="books">
+        <div class="book"><strong>O rio e a floresta</strong><br />Romance</div>
+        <div class="book"><strong>Receitas da vó</strong><br />Culinária</div>
+        <div class="book"><strong>Pequenos grandes heróis</strong><br />Infantil</div>
+      </div>
+      <p>
+        Dúvidas sobre trocas, entregas ou o clube de leitura? Pergunte ao assistente no canto da
+        tela.
+      </p>
+      <p><a href="./">← Voltar à demonstração</a></p>
+    </main>
+    <!-- In production: <script src="https://<api>/widget.js" data-bot="livraria" defer></script> -->
+    <script
+      type="module"
+      src="/src/main.ts"
+      data-bot="livraria"
+      data-api="http://localhost:8000"
+      data-title="Livraria Página Viva"
+      data-color="#9a3412"
+    ></script>
+  </body>
+</html>
