@@ -26,7 +26,16 @@ Opções conferidas em 2026-12-01 (limites de planos gratuitos mudam; os número
 - **Respostas: LLM de pesos abertos por uma API compatível com a da OpenAI.** O mesmo cliente fala com qualquer provedor que siga esse formato; muda só a configuração (`LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY`):
   - **desenvolvimento:** Ollama, na máquina local;
   - **demonstração:** Groq, no plano gratuito.
-  O modelo é escolhido pela avaliação ([ADR 0007](0007-avaliacao-das-respostas.md)), comparando candidatos como gpt-oss, Llama, Qwen e Gemma.
+  O modelo da demonstração é escolhido pela avaliação ([ADR 0007](0007-avaliacao-das-respostas.md)), comparando candidatos como gpt-oss, Llama, Qwen e Gemma.
+- **Modelo local: `gemma3:4b`.** Em 2026-12-02, três modelos foram comparados numa máquina sem GPU, com as mesmas três perguntas, o prompt e as fontes reais da API ([`scripts/compare_llms.py`](../../scripts/compare_llms.py)):
+
+  | Modelo | Tempo total por resposta | Acertos |
+  |---|---|---|
+  | `qwen3:4b` | 70 a 137 s | 3/3 |
+  | `qwen2.5:3b` | 16 a 27 s | 2/3: deu o preço da castração de macho para uma gata |
+  | `gemma3:4b` | 25 a 30 s | 3/3, com citações |
+
+  O `qwen3` raciocina antes de responder (centenas de tokens que o visitante não vê), e desligar isso pelo `reasoning_effort` só fez o raciocínio aparecer no texto, em inglês. O `qwen2.5` é o mais rápido, mas inventar um preço é o erro que o prompt mais proíbe.
 - **Embeddings: o modelo aberto e multilíngue `bge-m3` (1024 dimensões) por uma API compatível com a da OpenAI**, como o LLM: Ollama em desenvolvimento e Cloudflare Workers AI na demonstração (plano gratuito: 10 mil "neurons"/dia; o `bge-m3` gasta 1.075 por milhão de tokens, cerca de 9 milhões de tokens/dia). Cada ambiente indexa os documentos com o próprio provedor, e o modelo usado fica gravado em cada documento.
 - **Por que não rodar os embeddings dentro da API:** a primeira tarefa do MVP mediu modelos multilíngues com `fastembed` (ONNX, uma thread), com o script [`scripts/measure_embeddings.py`](../../scripts/measure_embeddings.py), em 2026-12-01. Nenhum cabe nos 512 MB do Render, porque o vocabulário multilíngue (cerca de 250 mil tokens) pesa mesmo nos modelos pequenos:
 

@@ -30,5 +30,5 @@ O widget precisa mostrar a resposta enquanto ela é escrita, citar as fontes e r
 
 - O CORS impede que outros sites usem o bot pelo navegador, mas um script fora do navegador pode forjar a origem: a proteção real contra abuso são os limites por IP e o teto diário.
 - A `max_distance` depende do modelo de embeddings e dos documentos; a avaliação ([ADR 0007](0007-avaliacao-das-respostas.md)) calibra o valor.
-- Modelos que "pensam" antes de responder (como o `qwen3` local) demoram para enviar o primeiro pedaço; o widget precisa mostrar que está trabalhando.
+- O primeiro pedaço da resposta pode demorar (no modelo local em CPU, dezenas de segundos); o widget precisa mostrar que está trabalhando.
 - O deploy precisa rodar `createcachetable` e servir a aplicação por ASGI.
