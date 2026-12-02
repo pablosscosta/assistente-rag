@@ -1,10 +1,14 @@
-import { HttpResponse } from "msw";
+import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 
 export const API_URL = "https://api.exemplo.test";
 export const chatUrl = (bot: string) => `${API_URL}/api/bots/${bot}/chat`;
+export const botInfoUrl = (bot: string) => `${API_URL}/api/bots/${bot}/`;
 
-export const server = setupServer();
+/** Opening the widget asks for the bot's suggestions; by default there are none. */
+export const server = setupServer(
+  http.get(botInfoUrl(":bot"), () => HttpResponse.json({ name: "Bot", suggested_questions: [] })),
+);
 
 export type SseEvents = [name: string, data: unknown][];
 

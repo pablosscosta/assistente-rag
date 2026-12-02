@@ -42,7 +42,7 @@ button:focus-visible, textarea:focus-visible {
   box-shadow: 0 12px 40px rgb(0 0 0 / 0.2); overflow: hidden;
 }
 .panel[hidden], .launcher[hidden], .status[hidden], .form-error[hidden], .sources[hidden],
-.message[hidden] {
+.message[hidden], .suggestions[hidden] {
   display: none;
 }
 .header {
@@ -60,6 +60,12 @@ button:focus-visible, textarea:focus-visible {
 .user { align-self: flex-end; background: var(--accent); color: #fff; border-bottom-right-radius: 4px; }
 .assistant { align-self: flex-start; background: var(--soft); border-bottom-left-radius: 4px; }
 .assistant.error { background: #fef3f2; color: var(--danger); }
+.suggestions { display: flex; flex-wrap: wrap; gap: 8px; }
+.suggestion {
+  border: 1px solid var(--accent); border-radius: 999px; background: var(--surface);
+  color: var(--accent); padding: 6px 12px; font-size: 14px; text-align: left;
+}
+.suggestion:disabled { opacity: 0.6; cursor: not-allowed; }
 .sources { margin: 8px 0 0; padding: 8px 0 0; border-top: 1px solid var(--border); font-size: 13px; color: var(--muted); }
 .sources ol { margin: 4px 0 0; padding-left: 0; list-style: none; }
 .status { margin: 0; padding: 0 16px 8px; font-size: 13px; color: var(--muted); }

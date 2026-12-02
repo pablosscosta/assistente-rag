@@ -7,6 +7,8 @@ export const messages = {
   placeholder: "Escreva sua pergunta…",
   send: "Enviar",
   sources: "Fontes",
+  suggestions: "Perguntas sugeridas",
+  suggestionsUnavailable: "Não foi possível carregar as perguntas sugeridas.",
   thinking: "Pensando…",
   wakingUp: "Acordando o servidor… a primeira pergunta pode levar até um minuto.",
   emptyQuestion: "Escreva uma pergunta.",
