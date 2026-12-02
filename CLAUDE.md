@@ -10,7 +10,7 @@ Chatbot de IA com RAG (geração aumentada por recuperação), open source e rea
 - **Widget** (`widget/`): Web Component em TypeScript strict, com Shadow DOM, empacotado pelo Vite em modo biblioteca num único `widget.js` (no deploy, servido pela própria API).
 - **Testes**: pytest + pytest-django no backend; Vitest + Testing Library no widget.
 - **Qualidade**: Ruff no backend; ESLint + Prettier no widget. CI no GitHub Actions.
-- **Hospedagem**: API no Render gratuito + banco no Neon gratuito (ADR 0006). Nada no Netlify.
+- **Hospedagem**: API e site estático do widget no Render gratuito + banco no Neon gratuito (ADR 0006, `render.yaml`). Nada no Netlify.
 
 ## Comandos
 
@@ -28,19 +28,20 @@ python manage.py createcachetable  # contadores dos limites de uso
 uvicorn assistente_rag.asgi:application --port 8000  # o runserver não faz streaming
 ```
 
-Em `widget/`: `npm run format:check && npm run lint && npm test && npm run build`; `npm run dev` serve as páginas de demonstração em http://localhost:5173/demo/ (com a API no `uvicorn`, porta 8000).
+Em `widget/`: `npm run format:check && npm run lint && npm test && npm run build` (`DEMO_API_URL=... npm run build:demo` gera também as páginas publicadas); `npm run dev` serve as páginas de demonstração em http://localhost:5173/demo/ (com a API no `uvicorn`, porta 8000).
 
 ## Organização
 
 - `backend/bots`: o modelo `Bot` (identificador, nome, origens permitidas, distância máxima).
 - `backend/knowledge`: documentos e trechos, leitura de Markdown/PDF (`parsing`), divisão em trechos (`chunking`), cliente de embeddings, ingestão de pacotes (`load_bot`) e busca (`search`).
-- `backend/chat`: endpoint de conversa (`views`), validação e fluxo da resposta em eventos SSE (`conversation`), prompt (`prompt`), limites de uso (`limits`), textos para o visitante (`messages`) e cliente assíncrono do LLM (`llm`).
+- `backend/chat`: endpoints de conversa e de informações do bot (`views`), cache de perguntas repetidas (`answer_cache`), validação e fluxo da resposta em eventos SSE (`conversation`), prompt (`prompt`), limites de uso (`limits`), textos para o visitante (`messages`) e cliente assíncrono do LLM (`llm`).
 - `widget/src`: o Web Component (`widget.ts`), a montagem pela tag `<script>` (`mount.ts`, `main.ts`), o cliente da API (`api.ts`), o leitor de SSE (`sse.ts`), os textos (`messages.ts`) e os estilos (`styles.ts`). Testes no Shadow DOM: consultar por texto ou rótulo, conferir `hidden` e digitar com `fireEvent` (o jsdom e o `user-event` falham ali).
 - `widget/demo/`: páginas fictícias da livraria e da clínica que embutem o widget.
 - `backend/evaluation`: perguntas de teste (`cases`), verificações determinísticas (`checks`), execução (`runner`), relatório (`report`) e o comando `run_eval`.
 - `docs/eval/`: relatórios das rodadas de avaliação.
 - `demo/bots/<slug>/`: pacotes fictícios (`bot.json` + `docs/` + `eval.toml` com as perguntas de teste); `demo/pdf-sources/` tem o HTML de onde o PDF de exemplo foi gerado com o LibreOffice.
 - `scripts/`: medições que embasaram a ADR 0004 (`measure_embeddings.py`, memória dos embeddings; `compare_llms.py`, tempo e acertos dos LLMs locais).
+- `render.yaml`: deploy no Render (API + site estático do widget); segredos só no painel do Render.
 - `docs/adr/`: decisões de arquitetura.
 
 ## Convenções do projeto
