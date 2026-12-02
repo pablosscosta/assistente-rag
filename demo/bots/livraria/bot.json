@@ -2,7 +2,8 @@
   "slug": "livraria",
   "name": "Livraria Página Viva",
   "allowed_origins": [
-    "http://localhost:5173"
+    "http://localhost:5173",
+    "https://assistente-rag-demo.onrender.com"
   ],
   "suggested_questions": [
     "Ganhei um livro de presente, posso trocar?",
