@@ -23,12 +23,18 @@ class LimitExceeded:
     retry_after_seconds: int
 
 
-async def check_usage(bot_slug: str, client_ip: str) -> LimitExceeded | None:
+async def check_rate_limit(client_ip: str) -> LimitExceeded | None:
+    """Every question counts, cached or not: it protects the server from floods."""
     now = datetime.now(UTC)
     minute_key = f"chat:ip:{client_ip}:{now:%Y%m%d%H%M}"
     if await _hit(minute_key, MINUTE) > settings.CHAT_RATE_LIMIT_PER_MINUTE:
         return LimitExceeded(messages.RATE_LIMITED, retry_after_seconds=MINUTE - now.second)
+    return None
 
+
+async def check_daily_limit(bot_slug: str) -> LimitExceeded | None:
+    """Only answers that reach the search and the model count: it protects the free quotas."""
+    now = datetime.now(UTC)
     day_key = f"chat:bot:{bot_slug}:{now:%Y%m%d}"
     if await _hit(day_key, DAY) > settings.CHAT_DAILY_LIMIT_PER_BOT:
         seconds_today = now.hour * 3600 + now.minute * 60 + now.second

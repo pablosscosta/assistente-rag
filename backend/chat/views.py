@@ -5,6 +5,7 @@ from django.views.decorators.csrf import csrf_exempt
 
 from bots.models import Bot
 from chat import messages
+from chat.answer_cache import cached_events, remembering
 from chat.conversation import (
     ChatEvent,
     ChatLimits,
@@ -12,7 +13,7 @@ from chat.conversation import (
     answer_events,
     parse_chat_request,
 )
-from chat.limits import check_usage, client_ip
+from chat.limits import check_daily_limit, check_rate_limit, client_ip
 from chat.llm import get_llm
 from knowledge.embeddings import get_embedder
 
@@ -39,12 +40,21 @@ async def chat(request: HttpRequest, slug: str) -> HttpResponse:
     except InvalidChatRequest as error:
         return _error(400, str(error), cors)
 
-    exceeded = await check_usage(bot.slug, client_ip(request))
+    exceeded = await check_rate_limit(client_ip(request))
+    cached = None if exceeded else await cached_events(bot, chat_request)
+    if not exceeded and cached is None:
+        exceeded = await check_daily_limit(bot.slug)
     if exceeded:
         retry = {"Retry-After": str(exceeded.retry_after_seconds)}
         return _error(429, exceeded.message, cors | retry)
 
-    events = answer_events(bot, chat_request, get_embedder(), get_llm(), limits)
+    events = (
+        _replay(cached)
+        if cached is not None
+        else remembering(
+            bot, chat_request, answer_events(bot, chat_request, get_embedder(), get_llm(), limits)
+        )
+    )
     return StreamingHttpResponse(
         _encode(events),
         content_type="text/event-stream; charset=utf-8",
@@ -77,6 +87,11 @@ async def _resolve_bot(
     if origin is not None and origin not in bot.allowed_origins:
         return _error(403, messages.ORIGIN_NOT_ALLOWED)
     return bot, _cors_headers(origin)
+
+
+async def _replay(events: list[ChatEvent]) -> AsyncIterator[ChatEvent]:
+    for event in events:
+        yield event
 
 
 async def _encode(events: AsyncIterator[ChatEvent]) -> AsyncIterator[bytes]:

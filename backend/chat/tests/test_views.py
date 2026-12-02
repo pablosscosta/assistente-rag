@@ -262,3 +262,85 @@ def test_bot_info_follows_the_same_origin_rules_as_the_chat() -> None:
     assert get_bot_info(origin="https://clinica.exemplo").status_code == 403
     assert get_bot_info(slug="inexistente").status_code == 404
     assert get_bot_info(method="post").status_code == 405
+
+
+def test_repeated_question_is_answered_from_the_cache(llm: FakeLLM) -> None:
+    _, first = request_chat(payload={"question": "Frete grátis?"})
+
+    _, second = request_chat(payload={"question": "  frete GRÁTIS  "})
+
+    assert len(llm.calls) == 1
+    assert answer_text(second) == answer_text(first) == "Resposta de teste."
+    assert second[0] == first[0]
+    assert second[-1] == ("done", {"answered": True})
+
+
+@override_settings(CHAT_DAILY_LIMIT_PER_BOT=1)
+def test_cached_answers_do_not_count_against_the_daily_limit() -> None:
+    assert request_chat(payload={"question": "frete grátis?"})[0].status_code == 200
+
+    cached, _ = request_chat(payload={"question": "frete grátis?"})
+    new_question, _ = request_chat(payload={"question": "trocas de livros?"})
+
+    assert cached.status_code == 200
+    assert new_question.status_code == 429
+
+
+@override_settings(CHAT_RATE_LIMIT_PER_MINUTE=1)
+def test_cached_answers_still_count_against_the_per_minute_limit() -> None:
+    assert request_chat(payload={"question": "frete grátis?"})[0].status_code == 200
+
+    response, _ = request_chat(payload={"question": "frete grátis?"})
+
+    assert response.status_code == 429
+
+
+def test_follow_up_questions_are_never_served_from_the_cache(llm: FakeLLM) -> None:
+    request_chat(payload={"question": "frete grátis?"})
+    history = [
+        {"role": "user", "content": "trocas de livros?"},
+        {"role": "assistant", "content": "Em até trinta dias [1]."},
+    ]
+
+    request_chat(payload={"question": "frete grátis?", "history": history})
+
+    assert len(llm.calls) == 2
+
+
+def test_changing_the_documents_starts_a_fresh_cache(
+    llm: FakeLLM, make_bot_package: BotPackageFactory, embedder: HashingEmbedder
+) -> None:
+    request_chat(payload={"question": "frete grátis?"})
+    changed = {
+        **LIVRARIA_DOCS,
+        "frete.md": "# Entregas\n\n## Frete\nFrete grátis acima de 200 reais.",
+    }
+    manifest = {
+        "slug": "livraria",
+        "name": "Livraria Página Viva",
+        "allowed_origins": [LIVRARIA_ORIGIN],
+        "max_distance": 0.9,
+    }
+    load_bot_package(make_bot_package("livraria", docs=changed, manifest=manifest), embedder)
+
+    request_chat(payload={"question": "frete grátis?"})
+
+    assert len(llm.calls) == 2
+
+
+def test_reloading_unchanged_documents_keeps_the_cache(
+    llm: FakeLLM, make_bot_package: BotPackageFactory, embedder: HashingEmbedder
+) -> None:
+    """On the free hosting, load_bot runs at every wake-up; the cache must survive it."""
+    request_chat(payload={"question": "frete grátis?"})
+    manifest = {
+        "slug": "livraria",
+        "name": "Livraria Página Viva",
+        "allowed_origins": [LIVRARIA_ORIGIN],
+        "max_distance": 0.9,
+    }
+    load_bot_package(make_bot_package("livraria", docs=LIVRARIA_DOCS, manifest=manifest), embedder)
+
+    request_chat(payload={"question": "frete grátis?"})
+
+    assert len(llm.calls) == 1
