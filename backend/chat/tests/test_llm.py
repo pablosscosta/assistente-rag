@@ -6,9 +6,10 @@ from typing import Any
 
 import pytest
 from django.core.management import CommandError, call_command
+from django.test import override_settings
 from openai import OpenAIError
 
-from chat.llm import LLMError, Message, OpenAICompatibleLLM
+from chat.llm import LLMError, Message, OpenAICompatibleLLM, get_llm
 
 
 def chunk(content: str | None) -> SimpleNamespace:
@@ -52,6 +53,7 @@ def test_stream_yields_text_pieces_and_skips_empty_deltas() -> None:
 
     assert pieces == ["Olá", ", tudo bem?"]
     assert api.requests[0]["stream"] is True
+    assert api.requests[0]["temperature"] == 0.2
     assert api.requests[0]["model"] == "gemma3:4b"
     assert api.requests[0]["messages"] == [
         {"role": "system", "content": "Seja breve."},
@@ -85,3 +87,15 @@ def test_llm_check_fails_clearly_when_the_provider_is_down(
 
     with pytest.raises(CommandError, match="Connection refused"):
         call_command("llm_check", stdout=StringIO())
+
+
+def test_get_llm_uses_the_configured_model_and_temperature() -> None:
+    get_llm.cache_clear()
+    try:
+        with override_settings(LLM_MODEL="modelo-x", LLM_TEMPERATURE=0.0):
+            llm = get_llm()
+    finally:
+        get_llm.cache_clear()
+
+    assert isinstance(llm, OpenAICompatibleLLM)
+    assert (llm.model_name, llm.temperature) == ("modelo-x", 0.0)
