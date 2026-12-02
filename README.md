@@ -21,15 +21,17 @@ Com o modelo local (`gemma3:4b` rodando na CPU), uma resposta leva cerca de meio
 ## Funcionalidades
 
 **Visitante**
-- Widget embutível com uma tag `<script src=".../widget.js" data-bot="loja">`: botão flutuante e painel de conversa, isolados do site com Shadow DOM e com a cor configurável.
+- Widget embutível com uma tag `<script src=".../widget.js" data-bot="loja" data-api="...">`: botão flutuante e painel de conversa, isolados do site com Shadow DOM e com a cor configurável.
+- Perguntas sugeridas pelo bot ao abrir o painel, para começar com um clique.
 - Resposta chegando aos poucos, com as fontes numeradas e citadas no texto como `[1]`; aviso de "Pensando…" e de "Acordando o servidor…" quando demora.
 - API `POST /api/bots/<slug>/chat` em streaming (Server-Sent Events), para quem quiser outra interface.
 - Pergunta sem resposta nos documentos é recusada na hora, sem chamar o modelo: "Não encontrei essa informação nos documentos de…".
+- Perguntas repetidas são respondidas na hora, do cache, sem chamar o modelo nem gastar o teto diário.
 - Perguntas de seguimento ("e para gatos?") usam a conversa anterior, enviada pelo cliente; o servidor não guarda conversas.
 - Limites de uso: perguntas por minuto por visitante e teto diário por bot; só os sites cadastrados no bot podem usá-lo pelo navegador.
 
 **Operador da instância**
-- Pacote por bot: `bot.json` (nome, sites permitidos e distância máxima para considerar um trecho relevante) e uma pasta `docs/` com arquivos Markdown e PDF.
+- Pacote por bot: `bot.json` (nome, sites permitidos, perguntas sugeridas e distância máxima para considerar um trecho relevante) e uma pasta `docs/` com arquivos Markdown e PDF.
 - `load_bot`: carrega o pacote, divide os documentos em trechos por seção, gera os embeddings e indexa só o que mudou; documentos removidos do pacote saem do índice.
 - `search`: busca semântica nos documentos de um bot, mostrando o documento e a seção de cada trecho.
 - `llm_check`: confere se o modelo de linguagem configurado responde.
@@ -167,7 +169,7 @@ Todas as decisões estão em [docs/adr](docs/adr/).
 
 ## Próximos passos
 
-O cache de perguntas repetidas, as perguntas sugeridas no widget e o deploy estão no [ROADMAP](ROADMAP.md).
+O deploy da demonstração (Render + Neon + Groq + Cloudflare, já descrito no [`render.yaml`](render.yaml)) e o vídeo de demonstração estão no [ROADMAP](ROADMAP.md).
 
 ## Licença
 

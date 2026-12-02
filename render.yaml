@@ -1,0 +1,73 @@
+# Render Blueprint: the public demo on Render's free plan (see docs/adr/0006).
+# The API sleeps after 15 minutes without requests; the static site with the widget and the
+# demo pages never sleeps, so the widget shows up at once and tells the visitor it is waking up.
+services:
+  - type: web
+    name: assistente-rag-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    # Paths are relative to the repository root, even with rootDir.
+    buildFilter:
+      paths: ["backend/**", "demo/bots/**"]
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput
+    # load_bot only re-embeds documents that changed, so waking up does not spend the free
+    # embedding quota, and cached answers survive (their key is the content version).
+    startCommand: >-
+      python manage.py migrate --noinput &&
+      python manage.py createcachetable &&
+      python manage.py load_bot ../demo/bots/livraria &&
+      python manage.py load_bot ../demo/bots/clinica &&
+      python -m uvicorn assistente_rag.asgi:application --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.12"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_DEBUG
+        value: "false"
+      - key: DJANGO_ALLOWED_HOSTS
+        value: assistente-rag-api.onrender.com
+      - key: DJANGO_CSRF_TRUSTED_ORIGINS
+        value: https://assistente-rag-api.onrender.com
+      # Secrets: filled in on the Render dashboard, never in the repository.
+      - key: DATABASE_URL
+        sync: false
+      - key: EMBEDDING_BASE_URL
+        sync: false
+      - key: EMBEDDING_API_KEY
+        sync: false
+      - key: LLM_API_KEY
+        sync: false
+      - key: EMBEDDING_MODEL
+        value: "@cf/baai/bge-m3"
+      - key: LLM_BASE_URL
+        value: https://api.groq.com/openai/v1
+      # Chosen by the evaluation against the deployed demo (docs/adr/0004).
+      - key: LLM_MODEL
+        value: openai/gpt-oss-120b
+      # Render's proxy appends the visitor's address to X-Forwarded-For (checked at deploy).
+      - key: CHAT_TRUSTED_PROXIES
+        value: "1"
+
+  - type: web
+    name: assistente-rag-demo
+    runtime: static
+    rootDir: widget
+    buildFilter:
+      paths: ["widget/**"]
+    buildCommand: npm ci && npm run build:demo
+    staticPublishPath: dist
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: DEMO_API_URL
+        value: https://assistente-rag-api.onrender.com
+    headers:
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin

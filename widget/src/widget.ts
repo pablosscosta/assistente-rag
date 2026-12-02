@@ -1,4 +1,4 @@
-import { ChatError, streamChat, type ChatMessage, type Source } from "./api";
+import { ChatError, fetchBotInfo, streamChat, type ChatMessage, type Source } from "./api";
 import { el } from "./dom";
 import { messages } from "./messages";
 import { styles } from "./styles";
@@ -14,6 +14,7 @@ interface Parts {
   launcher: HTMLButtonElement;
   panel: HTMLElement;
   log: HTMLElement;
+  suggestions: HTMLElement;
   status: HTMLElement;
   form: HTMLFormElement;
   input: HTMLTextAreaElement;
@@ -28,6 +29,7 @@ interface Parts {
 export class AssistantWidget extends HTMLElement {
   private parts: Parts | null = null;
   private history: ChatMessage[] = [];
+  private botInfoRequested = false;
 
   connectedCallback(): void {
     if (this.parts !== null) return;
@@ -58,8 +60,15 @@ export class AssistantWidget extends HTMLElement {
     const close = el("button", { class: "close", type: "button", "aria-label": messages.close }, [
       "×",
     ]);
+    const suggestions = el("div", {
+      class: "suggestions",
+      role: "group",
+      "aria-label": messages.suggestions,
+      hidden: "",
+    });
     const log = el("div", { class: "log", role: "log", "aria-live": "polite" }, [
       el("div", { class: "message assistant" }, [el("p", {}, [messages.greeting])]),
+      suggestions,
     ]);
     const status = el("p", { class: "status", "aria-live": "polite", hidden: "" });
     const input = el("textarea", { id: inputId, rows: "2", placeholder: messages.placeholder });
@@ -102,7 +111,7 @@ export class AssistantWidget extends HTMLElement {
       void this.ask(input.value.trim());
     });
 
-    return { launcher, panel, log, status, form, input, send, formError };
+    return { launcher, panel, log, suggestions, status, form, input, send, formError };
   }
 
   private open(): void {
@@ -111,6 +120,33 @@ export class AssistantWidget extends HTMLElement {
     parts.launcher.hidden = true;
     parts.launcher.setAttribute("aria-expanded", "true");
     parts.input.focus();
+    // Fetched on the first open, not on page load: opening the panel shows the visitor is
+    // about to ask, and the request starts waking up a sleeping server early.
+    if (!this.botInfoRequested) {
+      this.botInfoRequested = true;
+      void this.loadSuggestions();
+    }
+  }
+
+  private async loadSuggestions(): Promise<void> {
+    const { suggestions } = this.requireParts();
+    try {
+      const info = await fetchBotInfo(this.apiUrl, this.getAttribute("bot") ?? "");
+      if (this.history.length > 0) return;
+      suggestions.replaceChildren(
+        ...info.suggested_questions.map((question) => {
+          const button = el("button", { class: "suggestion", type: "button" }, [question]);
+          button.addEventListener("click", () => {
+            void this.ask(question);
+          });
+          return button;
+        }),
+      );
+      suggestions.hidden = info.suggested_questions.length === 0;
+    } catch (error) {
+      // Suggestions are optional: the visitor can still type a question.
+      console.warn(messages.suggestionsUnavailable, error);
+    }
   }
 
   private close(): void {
@@ -132,6 +168,7 @@ export class AssistantWidget extends HTMLElement {
 
     this.setBusy(true);
     parts.input.value = "";
+    parts.suggestions.hidden = true;
     this.appendMessage("user", question);
     // The answer bubble stays hidden until there is something to show in it.
     const answer = this.appendMessage("assistant", "");

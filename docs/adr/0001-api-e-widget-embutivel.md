@@ -10,13 +10,15 @@ O assistente precisa funcionar em qualquer site, não só num app específico. O
 ## Decisão
 
 - **API própria** (Django) com o endpoint de conversa, respondendo em streaming.
-- **Widget como Web Component** em TypeScript, com Shadow DOM, empacotado pelo Vite em modo biblioteca e servido pela própria API. O site embute com uma tag:
+- **Widget como Web Component** em TypeScript, com Shadow DOM, empacotado pelo Vite em modo biblioteca num único `widget.js`, publicado num site estático. O site embute com uma tag:
 
   ```html
-  <script src="https://<api>/widget.js" data-bot="<bot>" defer></script>
+  <script src="https://<site-do-widget>/widget.js" data-bot="<bot>" data-api="https://<api>" defer></script>
   ```
 
-- **O que muda pouco entra como documento** e é indexado (RAG): pelo comando `ingest` e pelo admin no MVP; por uma API de ingestão com chave secreta depois.
+  > **Revisão (2026-12-02):** a ideia inicial era servir o `widget.js` pela própria API. No plano gratuito a API dorme, e o widget só apareceria depois de ela acordar (até um minuto). Num site estático, que não dorme, o widget aparece na hora e avisa que o servidor está acordando ([ADR 0006](0006-hospedagem-render-neon.md)). Por isso o `data-api` passou a ser necessário quando o `widget.js` não vem do mesmo endereço da API.
+
+- **O que muda pouco entra como documento** e é indexado (RAG): pelo comando `load_bot` no MVP; por uma API de ingestão com chave secreta depois.
 - **O que muda todo dia não é indexado.** Numa fase seguinte, o bot ganha ferramentas só de leitura (requisições GET a domínios permitidos) que o modelo chama na hora da pergunta. MCP é uma evolução possível e terá ADR própria.
 
 ## Alternativas

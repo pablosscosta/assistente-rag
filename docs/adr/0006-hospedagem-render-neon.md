@@ -19,8 +19,11 @@ Planos conferidos na documentação oficial em 2026-12-01:
 
 ## Decisão
 
-- **API no Render** (plano gratuito), descrita em `render.yaml` (Blueprint), servindo também o `widget.js`.
+- **Dois serviços no Render** (plano gratuito), descritos em `render.yaml` (Blueprint):
+  - **API** (`assistente-rag-api`): ao iniciar, roda as migrações, cria a tabela do cache e o `load_bot` dos pacotes (que só reindexa o que mudou) e sobe o `uvicorn`. A verificação de saúde usa `/api/health`, que não toca no banco.
+  - **Site estático** (`assistente-rag-demo`): o `widget.js` e as páginas de demonstração, que **não dormem**.
 - **Banco no Neon** (plano gratuito), via `DATABASE_URL`.
+- **Segredos** (`DATABASE_URL`, chaves do Groq e do Cloudflare) só no painel do Render, nunca no repositório.
 
 ## Alternativas
 
@@ -32,6 +35,6 @@ Planos conferidos na documentação oficial em 2026-12-01:
 
 ## Consequências
 
-- **Primeiro acesso lento:** a API e o banco acordam juntos (cerca de um minuto); o widget mostra "acordando o servidor" enquanto isso.
+- **Primeiro acesso lento:** a API e o banco acordam juntos (cerca de um minuto). Como o widget vem do site estático, ele aparece na hora e mostra "Acordando o servidor…" enquanto isso.
 - As 750 horas do Render são divididas com os outros projetos da conta; como os serviços dormem quando ninguém usa, isso não deve ser um problema numa demo.
 - O plano gratuito do Render não é indicado para produção pelo próprio provedor; serve para demonstração.

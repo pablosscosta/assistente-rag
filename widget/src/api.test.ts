@@ -1,9 +1,9 @@
 import { http, HttpResponse } from "msw";
 import { describe, expect, it, vi } from "vitest";
 
-import { ChatError, streamChat, type ChatHandlers } from "./api";
+import { ChatError, fetchBotInfo, streamChat, type ChatHandlers } from "./api";
 import { messages } from "./messages";
-import { API_URL, answerEvents, chatUrl, server, sseResponse } from "./test/server";
+import { API_URL, answerEvents, botInfoUrl, chatUrl, server, sseResponse } from "./test/server";
 
 function handlers(): ChatHandlers & { text: () => string } {
   const onToken = vi.fn<(text: string) => void>();
@@ -89,5 +89,30 @@ describe("streamChat", () => {
     server.use(http.post(chatUrl("livraria"), () => HttpResponse.error()));
 
     await expect(streamChat(request, handlers())).rejects.toThrow(messages.networkError);
+  });
+});
+
+describe("fetchBotInfo", () => {
+  it("returns the bot's name and suggested questions", async () => {
+    server.use(
+      http.get(botInfoUrl("clinica"), () =>
+        HttpResponse.json({ name: "Clínica", suggested_questions: ["Vocês vacinam gatos?"] }),
+      ),
+    );
+
+    await expect(fetchBotInfo(API_URL, "clinica")).resolves.toEqual({
+      name: "Clínica",
+      suggested_questions: ["Vocês vacinam gatos?"],
+    });
+  });
+
+  it("reports the API's message when the bot is not available", async () => {
+    server.use(
+      http.get(botInfoUrl("clinica"), () =>
+        HttpResponse.json({ error: "Assistente não encontrado." }, { status: 404 }),
+      ),
+    );
+
+    await expect(fetchBotInfo(API_URL, "clinica")).rejects.toThrow("Assistente não encontrado.");
   });
 });

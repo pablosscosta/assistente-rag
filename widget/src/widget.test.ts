@@ -4,7 +4,7 @@ import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { messages } from "./messages";
-import { API_URL, answerEvents, chatUrl, server, sseResponse } from "./test/server";
+import { API_URL, answerEvents, botInfoUrl, chatUrl, server, sseResponse } from "./test/server";
 import { AssistantWidget, MAX_QUESTION_CHARS, TAG_NAME, WAKE_UP_NOTICE_DELAY_MS } from "./widget";
 
 if (!customElements.get(TAG_NAME)) customElements.define(TAG_NAME, AssistantWidget);
@@ -243,6 +243,46 @@ describe("assistant widget", () => {
     stream?.close();
     expect(await view.findByText("Sim.")).toBeInTheDocument();
     expect(status).toHaveAttribute("hidden");
+  });
+
+  it("offers the bot's suggested questions and asks one when clicked", async () => {
+    const bodies: unknown[] = [];
+    server.use(
+      http.get(botInfoUrl("livraria"), () =>
+        HttpResponse.json({
+          name: "Livraria",
+          suggested_questions: ["Quanto custa o frete?", "Posso trocar um livro?"],
+        }),
+      ),
+      http.post(chatUrl("livraria"), async ({ request }) => {
+        bodies.push(await request.json());
+        return sseResponse(answerEvents);
+      }),
+    );
+    const { view } = renderWidget();
+    const user = userEvent.setup();
+    await user.click(view.getByRole("button", { name: messages.open }));
+
+    const suggestion = await view.findByText("Quanto custa o frete?");
+    await user.click(suggestion);
+
+    expect(await view.findByText("Sim, em até 30 dias [1].")).toBeInTheDocument();
+    expect(bodies).toEqual([{ question: "Quanto custa o frete?", history: [] }]);
+    expect(view.getByLabelText(messages.suggestions)).toHaveAttribute("hidden");
+  });
+
+  it("still works when the suggestions cannot be loaded", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    server.use(
+      http.get(botInfoUrl("livraria"), () => HttpResponse.json({ error: "x" }, { status: 500 })),
+      http.post(chatUrl("livraria"), () => sseResponse(answerEvents)),
+    );
+
+    const { view } = await openAndAsk("Posso trocar?");
+
+    expect(await view.findByText("Sim, em até 30 dias [1].")).toBeInTheDocument();
+    expect(warn).toHaveBeenCalledWith(messages.suggestionsUnavailable, expect.anything());
+    expect(view.getByLabelText(messages.suggestions)).toHaveAttribute("hidden");
   });
 
   it("uses the accent color given by the site", () => {
