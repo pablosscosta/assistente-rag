@@ -17,6 +17,7 @@
 - [x] Limites: por IP por minuto, teto diário por bot e tamanho máximo da pergunta e do histórico.
 - [x] CORS por bot (sem chave pública: ADR 0009).
 - [ ] Cache de perguntas idênticas (semana 3).
+- [ ] Perguntas sugeridas no widget, definidas no `bot.json` (semana 3).
 
 **Widget** (pronto)
 - [x] Web Component com Shadow DOM, embutido com uma tag `<script>`; `widget.js` sem dependências.
@@ -26,10 +27,11 @@
 **Demonstração com dados fictícios** (pronto)
 - [x] Duas páginas (livraria e clínica) com o mesmo widget e bots diferentes.
 
-**Avaliação**
-- Conjunto de perguntas de teste (esperadas, fora do escopo, com premissa errada e tentativas de prompt injection).
-- Comando `run_eval`: métricas de busca (acerto nos k primeiros, MRR) e de resposta (cita fonte, recusa quando deve e só quando deve), com relatório em `docs/eval/`.
-- Ajustar o prompt, medindo antes e depois, para perguntas com premissa errada: em "a vacina antirrábica é aplicada a partir dos 2 meses?", o modelo local respondeu "Não encontrei essa informação. A vacina antirrábica é aplicada a partir dos 4 meses [1]" em vez de corrigir direto ("Não, a partir dos 4 meses [1]"). O prompt hoje não separa "as fontes não tratam do assunto" de "as fontes contradizem a pergunta".
+**Avaliação** (pronto)
+- [x] Perguntas de teste por bot (`eval.toml`): respondíveis, fora do assunto, com premissa errada e tentativas de manipulação.
+- [x] Comando `run_eval`: busca (posição, distância, MRR) e resposta (fatos, citação, recusa quando deve e só quando deve), com relatório em `docs/eval/`.
+- [x] Prompt ajustado para perguntas com premissa errada ("Não, a partir dos 4 meses [1]"), distância máxima calibrada (0,55) e temperatura baixa: de 29 para 31 de 32 no modelo local (ADR 0007).
+- [ ] Avaliar os modelos do Groq com as mesmas perguntas e escolher o da demonstração (no deploy).
 
 **Entrega**
 - CI (backend e widget), deploy no Render + Neon, README completo.
