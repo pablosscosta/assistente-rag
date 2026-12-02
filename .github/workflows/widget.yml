@@ -1,0 +1,41 @@
+name: Widget
+
+on:
+  push:
+    branches: [main]
+    paths: ["widget/**", ".github/workflows/widget.yml"]
+  pull_request:
+    paths: ["widget/**", ".github/workflows/widget.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: widget
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: widget/package-lock.json
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Formatação
+        run: npm run format:check
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Testes
+        run: npm test
+
+      - name: Build (inclui checagem de tipos)
+        run: npm run build

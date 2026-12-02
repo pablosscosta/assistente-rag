@@ -103,7 +103,7 @@ EMBEDDING_API_KEY = env.get_optional_str("EMBEDDING_API_KEY")
 
 # LLM: any provider with an OpenAI-compatible /chat/completions endpoint (ADR 0004).
 LLM_BASE_URL = env.get_str("LLM_BASE_URL", default="http://localhost:11434/v1")
-LLM_MODEL = env.get_str("LLM_MODEL", default="qwen3:4b")
+LLM_MODEL = env.get_str("LLM_MODEL", default="gemma3:4b")
 LLM_API_KEY = env.get_optional_str("LLM_API_KEY")
 
 # Chat limits for a public demo (ADR 0009). The daily limit per bot stays below the free

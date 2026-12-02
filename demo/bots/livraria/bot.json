@@ -1,5 +1,5 @@
 {
   "slug": "livraria",
   "name": "Livraria Página Viva",
-  "allowed_origins": ["http://localhost:8000"]
+  "allowed_origins": ["http://localhost:5173"]
 }

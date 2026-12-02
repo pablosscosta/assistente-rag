@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Clínica Veterinária Bem-Estar Animal (fictícia)</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: "Trebuchet MS", system-ui, sans-serif;
+        background: #eff6ff;
+        color: #0f172a;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+        padding: 20px;
+        background: #fff;
+        border-bottom: 4px solid #2563eb;
+      }
+      header h1 {
+        margin: 0;
+        color: #1d4ed8;
+      }
+      .emergency {
+        background: #dc2626;
+        color: #fff;
+        padding: 8px 14px;
+        border-radius: 999px;
+        font-weight: 700;
+      }
+      main {
+        max-width: 860px;
+        margin: 0 auto;
+        padding: 32px 20px 120px;
+      }
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 16px;
+      }
+      .card {
+        background: #fff;
+        border-radius: 12px;
+        padding: 20px;
+        box-shadow: 0 2px 8px rgb(15 23 42 / 0.08);
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Clínica Veterinária Bem-Estar Animal</h1>
+      <span class="emergency">Emergência 24 horas</span>
+    </header>
+    <main>
+      <p>Site fictício de demonstração.</p>
+      <div class="cards">
+        <div class="card">
+          <h2>Consultas</h2>
+          <p>Clínica geral para cães e gatos.</p>
+        </div>
+        <div class="card">
+          <h2>Vacinação</h2>
+          <p>Filhotes e adultos, sem agendamento.</p>
+        </div>
+        <div class="card">
+          <h2>Banho e tosa</h2>
+          <p>Com agendamento prévio.</p>
+        </div>
+      </div>
+      <p><a href="./">← Voltar à demonstração</a></p>
+    </main>
+    <script
+      type="module"
+      src="/src/main.ts"
+      data-bot="clinica"
+      data-api="http://localhost:8000"
+      data-title="Bem-Estar Animal"
+      data-color="#1d4ed8"
+    ></script>
+  </body>
+</html>
