@@ -29,6 +29,7 @@ INSTALLED_APPS = [
     "bots",
     "knowledge",
     "chat",
+    "evaluation",
 ]
 
 MIDDLEWARE = [
@@ -105,6 +106,8 @@ EMBEDDING_API_KEY = env.get_optional_str("EMBEDDING_API_KEY")
 LLM_BASE_URL = env.get_str("LLM_BASE_URL", default="http://localhost:11434/v1")
 LLM_MODEL = env.get_str("LLM_MODEL", default="gemma3:4b")
 LLM_API_KEY = env.get_optional_str("LLM_API_KEY")
+# Low by default: answers should repeat the sources, and evaluation runs should be comparable.
+LLM_TEMPERATURE = env.get_float("LLM_TEMPERATURE", default=0.2)
 
 # Chat limits for a public demo (ADR 0009). The daily limit per bot stays below the free
 # quota of the LLM provider, so the demo stops gracefully instead of failing.
