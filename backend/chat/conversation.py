@@ -103,13 +103,52 @@ def _parse_history(raw: object, limits: ChatLimits) -> list[Message]:
     return history
 
 
-def retrieval_query(request: ChatRequest) -> str:
-    """A follow-up such as "e para gatos?" only makes sense with the previous question."""
-    previous = next(
-        (message.content for message in reversed(request.history) if message.role == "user"),
+def find_sources(
+    bot: Bot, request: ChatRequest, embedder: Embedder, limit: int
+) -> list[SearchResult]:
+    """Chunks close enough to the question, read together with the previous one when it helps.
+
+    A follow-up such as "e para gatos?" only makes sense with the previous question, so the
+    pair is searched together. But an unrelated question would borrow the previous question's
+    closeness and slip past the bot's maximum distance; when the pair sits clearly further from
+    the documents than the previous question alone, the subject changed and the new question
+    is searched on its own.
+    """
+    previous = _previous_question(request)
+    if previous is not None:
+        with_previous = search(bot, f"{previous}\n{request.question}", embedder, limit=limit)
+        previous_alone = search(bot, previous, embedder, limit=1)
+        if _keeps_the_subject(with_previous, previous_alone):
+            return _close_enough(bot, with_previous)
+    return _close_enough(bot, search(bot, request.question, embedder, limit=limit))
+
+
+# Measured with bge-m3 on the demo bots (docs/adr/0009): adding a follow-up to the previous
+# question moved the best distance by -0.04 to +0.02; adding an unrelated one, by +0.10 to +0.16.
+FOLLOW_UP_MAX_DRIFT = 0.05
+
+
+def _keeps_the_subject(
+    with_previous: list[SearchResult], previous_alone: list[SearchResult]
+) -> bool:
+    if not with_previous or not previous_alone:
+        return False
+    return with_previous[0].distance <= previous_alone[0].distance + FOLLOW_UP_MAX_DRIFT
+
+
+def _previous_question(request: ChatRequest) -> str | None:
+    return next(
+        (
+            message.content
+            for message in reversed(request.history)
+            if message.role == "user" and message.content.strip()
+        ),
         None,
     )
-    return f"{previous}\n{request.question}" if previous else request.question
+
+
+def _close_enough(bot: Bot, results: list[SearchResult]) -> list[SearchResult]:
+    return [result for result in results if result.distance <= bot.max_distance]
 
 
 async def answer_events(
@@ -120,15 +159,14 @@ async def answer_events(
     limits: ChatLimits,
 ) -> AsyncIterator[ChatEvent]:
     try:
-        results = await sync_to_async(search)(
-            bot, retrieval_query(request), embedder, limit=limits.search_results
+        sources = await sync_to_async(find_sources)(
+            bot, request, embedder, limit=limits.search_results
         )
     except (SearchError, EmbeddingError):
         logger.exception("Search failed for bot %s", bot.slug)
         yield ChatEvent("error", {"message": messages.ANSWER_FAILED})
         return
 
-    sources = [result for result in results if result.distance <= bot.max_distance]
     payload = [_source_payload(number, source) for number, source in enumerate(sources, start=1)]
     yield ChatEvent("sources", {"sources": payload})
     if not sources:

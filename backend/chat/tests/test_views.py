@@ -125,6 +125,21 @@ def test_question_without_close_documents_is_answered_without_the_model(llm: Fak
     assert llm.calls == []
 
 
+def test_unrelated_question_after_a_valid_one_is_refused_without_the_model(llm: FakeLLM) -> None:
+    history = [
+        {"role": "user", "content": "qual o prazo de trocas de livros?"},
+        {"role": "assistant", "content": "Trinta dias [1]."},
+    ]
+
+    _, events = request_chat(
+        payload={"question": "qual a previsão do tempo amanhã?", "history": history}
+    )
+
+    assert events[0] == ("sources", {"sources": []})
+    assert events[-1] == ("done", {"answered": False})
+    assert llm.calls == []
+
+
 def test_a_bot_never_answers_from_another_bots_documents(llm: FakeLLM) -> None:
     _, events = request_chat(payload={"question": "vacinas cães gatos"})
 
