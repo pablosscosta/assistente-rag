@@ -2,13 +2,14 @@ import json
 
 import pytest
 
+from bots.models import Bot
 from chat.conversation import (
     ChatEvent,
     ChatLimits,
     ChatRequest,
     InvalidChatRequest,
+    find_sources,
     parse_chat_request,
-    retrieval_query,
 )
 from chat.llm import Message
 from chat.prompt import build_system_prompt
@@ -62,20 +63,82 @@ def test_history_keeps_only_the_most_recent_messages_within_limits() -> None:
     assert request.history == [Message("user", "pergunta 2"), Message("assistant", "resposta 2")]
 
 
-def test_follow_up_questions_are_searched_with_the_previous_question() -> None:
-    request = ChatRequest(
-        question="e para gatos?",
-        history=[
-            Message("user", "quando vacinar cachorros?"),
-            Message("assistant", "Com 45 dias."),
-        ],
-    )
+# Best distances measured with bge-m3 on the demo bots, which the real search would return.
+DISTANCES = {
+    "Quanto custa o frete?": 0.289,
+    "Quanto custa o frete?\nVocês vacinam cachorros?": 0.445,
+    "Vocês vacinam cachorros?": 0.664,
+    "Com quantos dias o filhote pode vacinar?": 0.255,
+    "Com quantos dias o filhote pode vacinar?\ne gatos?": 0.215,
+    "e gatos?": 0.486,
+    "Quanto custa a vacina antirrábica?": 0.376,
+    "Quanto custa a vacina antirrábica?\ne a V10?": 0.395,
+    "e a V10?": 0.660,
+}
 
-    assert retrieval_query(request) == "quando vacinar cachorros?\ne para gatos?"
+
+@pytest.fixture
+def searched(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """Replace the search with the measured distances and record the queries it received."""
+    queries: list[str] = []
+
+    def fake_search(bot: Bot, query: str, embedder: object, limit: int = 5) -> list[SearchResult]:
+        queries.append(query)
+        return [SearchResult("Doc", "docs/doc.md", "", query, DISTANCES[query])]
+
+    monkeypatch.setattr("chat.conversation.search", fake_search)
+    return queries
 
 
-def test_first_question_is_searched_alone() -> None:
-    assert retrieval_query(ChatRequest(question="posso trocar?", history=[])) == "posso trocar?"
+def ask(question: str, previous: str | None = None) -> list[SearchResult]:
+    history = [Message("user", previous), Message("assistant", "Resposta.")] if previous else []
+    bot = Bot(slug="demo", name="Demo", max_distance=0.55)
+    return find_sources(bot, ChatRequest(question=question, history=history), None, limit=4)
+
+
+def test_first_question_is_searched_alone(searched: list[str]) -> None:
+    sources = ask("Quanto custa o frete?")
+
+    assert searched == ["Quanto custa o frete?"]
+    assert [source.distance for source in sources] == [0.289]
+
+
+@pytest.mark.parametrize(
+    ("previous", "question"),
+    [
+        ("Com quantos dias o filhote pode vacinar?", "e gatos?"),
+        # Slightly further than the previous question alone, and still a follow-up.
+        ("Quanto custa a vacina antirrábica?", "e a V10?"),
+    ],
+)
+def test_follow_up_is_searched_with_the_previous_question(
+    searched: list[str], previous: str, question: str
+) -> None:
+    sources = ask(question, previous)
+
+    assert [source.text for source in sources] == [f"{previous}\n{question}"]
+
+
+def test_unrelated_question_after_a_valid_one_is_searched_alone(searched: list[str]) -> None:
+    # Together with the previous question it would pass the maximum distance (0.445).
+    sources = ask("Vocês vacinam cachorros?", "Quanto custa o frete?")
+
+    assert searched == [
+        "Quanto custa o frete?\nVocês vacinam cachorros?",
+        "Quanto custa o frete?",
+        "Vocês vacinam cachorros?",
+    ]
+    assert sources == []
+
+
+def test_blank_previous_question_is_ignored(searched: list[str]) -> None:
+    # The history comes from the visitor; a blank question must not break the search.
+    history = [Message("user", "   "), Message("assistant", "Resposta.")]
+    bot = Bot(slug="demo", name="Demo", max_distance=0.55)
+
+    find_sources(bot, ChatRequest(question="e gatos?", history=history), None, limit=4)
+
+    assert searched == ["e gatos?"]
 
 
 def test_events_use_the_server_sent_events_format() -> None:
