@@ -17,6 +17,8 @@ load_dotenv(BASE_DIR / ".env")
 SECRET_KEY = env.get_str("DJANGO_SECRET_KEY")
 DEBUG = env.get_bool("DJANGO_DEBUG", default=False)
 ALLOWED_HOSTS = env.get_list("DJANGO_ALLOWED_HOSTS", default=[])
+# The admin is served over HTTPS on its own domain in production.
+CSRF_TRUSTED_ORIGINS = env.get_list("DJANGO_CSRF_TRUSTED_ORIGINS", default=[])
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -34,6 +36,8 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    # Serves the admin's static files in production, where there is no separate web server.
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -95,6 +99,20 @@ USE_I18N = True
 USE_TZ = True
 
 STATIC_URL = "static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
+
+if not DEBUG:
+    STORAGES = {
+        "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+        # Compressed files with content hashes in their names, safe to cache for a long time.
+        "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
+    }
+    # Production runs behind the hosting provider's HTTPS proxy.
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_SSL_REDIRECT = env.get_bool("DJANGO_SECURE_SSL_REDIRECT", default=True)
+    SECURE_HSTS_SECONDS = env.get_int("DJANGO_SECURE_HSTS_SECONDS", default=3600)
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
 
 # Embeddings: any provider with an OpenAI-compatible /embeddings endpoint (ADR 0004).
 # Local development uses Ollama; the demo uses Cloudflare Workers AI. Both serve bge-m3.

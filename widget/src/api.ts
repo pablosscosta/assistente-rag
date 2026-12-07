@@ -26,8 +26,22 @@ export interface ChatRequest {
   signal?: AbortSignal;
 }
 
+export interface BotInfo {
+  name: string;
+  suggested_questions: string[];
+}
+
 /** An error whose message can be shown to the visitor as is. */
 export class ChatError extends Error {}
+
+/** The bot's name and suggested questions, shown before the first question. */
+export async function fetchBotInfo(apiUrl: string, bot: string): Promise<BotInfo> {
+  const response = await fetch(`${apiUrl}/api/bots/${encodeURIComponent(bot)}/`);
+  if (!response.ok) {
+    throw new ChatError(await readErrorMessage(response));
+  }
+  return (await response.json()) as BotInfo;
+}
 
 export async function streamChat(request: ChatRequest, handlers: ChatHandlers): Promise<void> {
   const response = await post(request);

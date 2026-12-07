@@ -16,13 +16,13 @@
 - [x] Histórico enviado pelo cliente, sem guardar conversas.
 - [x] Limites: por IP por minuto, teto diário por bot e tamanho máximo da pergunta e do histórico.
 - [x] CORS por bot (sem chave pública: ADR 0009).
-- [ ] Cache de perguntas idênticas (semana 3).
-- [ ] Perguntas sugeridas no widget, definidas no `bot.json` (semana 3).
+- [x] Cache de perguntas repetidas, fora do teto diário e mantido quando a API acorda sem mudanças nos documentos.
+- [x] Perguntas sugeridas no widget, definidas no `bot.json`.
 
 **Widget** (pronto)
 - [x] Web Component com Shadow DOM, embutido com uma tag `<script>`; `widget.js` sem dependências.
 - [x] Resposta em streaming com fontes, avisos de "Pensando…" e "Acordando o servidor…", erros e limites.
-- [ ] Servir o `widget.js` pela própria API no deploy (semana 3).
+- [x] `widget.js` e páginas de demonstração publicados num site estático, que não dorme (ADR 0001).
 
 **Demonstração com dados fictícios** (pronto)
 - [x] Duas páginas (livraria e clínica) com o mesmo widget e bots diferentes.
@@ -34,7 +34,10 @@
 - [ ] Avaliar os modelos do Groq com as mesmas perguntas e escolher o da demonstração (no deploy).
 
 **Entrega**
-- CI (backend e widget), deploy no Render + Neon, README completo.
+- [x] CI do backend e do widget.
+- [x] Preparação do deploy: `render.yaml` (API + site estático), configurações de produção e `/api/health`.
+- [ ] Deploy no Render + Neon + Groq + Cloudflare e avaliação dos modelos do Groq.
+- [ ] README com o link da demonstração; vídeo de demonstração.
 
 ## Fase 2: dados ao vivo e acoplamento
 

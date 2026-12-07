@@ -1,5 +1,13 @@
 {
   "slug": "clinica",
   "name": "Clínica Veterinária Bem-Estar Animal",
-  "allowed_origins": ["http://localhost:5173"]
+  "allowed_origins": [
+    "http://localhost:5173",
+    "https://assistente-rag-demo.onrender.com"
+  ],
+  "suggested_questions": [
+    "Preciso agendar para vacinar meu cachorro?",
+    "Quanto custa castrar uma gata?",
+    "Vocês atendem de madrugada?"
+  ]
 }

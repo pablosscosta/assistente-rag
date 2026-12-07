@@ -111,6 +111,7 @@ def test_max_distance_comes_from_the_manifest_or_the_default(
     load_bot_package(make_bot_package("clinica"), embedder)
 
     assert Bot.objects.get(slug="livraria").max_distance == 0.42
+    assert Bot.objects.get(slug="livraria").suggested_questions == []
     assert Bot.objects.get(slug="clinica").max_distance == DEFAULT_MAX_DISTANCE
 
 
@@ -126,6 +127,14 @@ def test_max_distance_comes_from_the_manifest_or_the_default(
         ),
         ({"slug": "livraria", "name": "Livraria", "max_distance": 3}, "max_distance"),
         ({"slug": "livraria", "name": "Livraria", "max_distance": "longe"}, "max_distance"),
+        (
+            {
+                "slug": "livraria",
+                "name": "Livraria",
+                "suggested_questions": ["a", "b", "c", "d", "e"],
+            },
+            "suggested_questions",
+        ),
     ],
 )
 def test_invalid_manifest_is_rejected(

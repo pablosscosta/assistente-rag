@@ -42,6 +42,7 @@ def bots(
             "allowed_origins": [f"https://{slug}.exemplo"],
             # The hashing embedder is cruder than a real model: unrelated texts sit near 1.0.
             "max_distance": 0.9,
+            "suggested_questions": [f"Pergunta sobre {name}?"],
         }
         load_bot_package(make_bot_package(slug, docs=docs, manifest=manifest), embedder)
 
@@ -208,10 +209,10 @@ def test_invalid_question_returns_a_readable_error_the_widget_can_read() -> None
 
 @override_settings(CHAT_RATE_LIMIT_PER_MINUTE=2)
 def test_too_many_questions_from_one_visitor_are_limited(llm: FakeLLM) -> None:
-    for _ in range(2):
-        assert request_chat(payload={"question": "frete grátis?"})[0].status_code == 200
+    for question in ("frete grátis?", "trocas de livros?"):
+        assert request_chat(payload={"question": question})[0].status_code == 200
 
-    response, _ = request_chat(payload={"question": "frete grátis?"})
+    response, _ = request_chat(payload={"question": "nota fiscal?"})
 
     assert response.status_code == 429
     assert "Muitas perguntas" in json.loads(response.content)["error"]
@@ -223,7 +224,7 @@ def test_too_many_questions_from_one_visitor_are_limited(llm: FakeLLM) -> None:
 def test_daily_limit_is_counted_per_bot() -> None:
     assert request_chat(payload={"question": "frete grátis?"})[0].status_code == 200
 
-    limited, _ = request_chat(payload={"question": "frete grátis?"})
+    limited, _ = request_chat(payload={"question": "trocas de livros?"})
     other_bot, _ = request_chat(
         slug="clinica", payload={"question": "vacinas?"}, origin="https://clinica.exemplo"
     )
@@ -251,3 +252,110 @@ def test_client_ip_trusts_forwarded_for_only_as_far_as_our_proxies(
 
     with override_settings(CHAT_TRUSTED_PROXIES=trusted_proxies):
         assert client_ip(request) == expected
+
+
+def get_bot_info(slug: str = "livraria", origin: str | None = LIVRARIA_ORIGIN, method: str = "get"):
+    async def run() -> HttpResponseBase:
+        headers = {"Origin": origin} if origin else {}
+        return await getattr(AsyncClient(), method)(f"/api/bots/{slug}/", headers=headers)
+
+    return async_to_sync(run)()
+
+
+def test_bot_info_gives_the_widget_its_name_and_suggestions() -> None:
+    response = get_bot_info()
+
+    assert response.status_code == 200
+    assert json.loads(response.content) == {
+        "name": "Livraria Página Viva",
+        "suggested_questions": ["Pergunta sobre Livraria Página Viva?"],
+    }
+    assert response["Access-Control-Allow-Origin"] == LIVRARIA_ORIGIN
+
+
+def test_bot_info_follows_the_same_origin_rules_as_the_chat() -> None:
+    assert get_bot_info(origin="https://clinica.exemplo").status_code == 403
+    assert get_bot_info(slug="inexistente").status_code == 404
+    assert get_bot_info(method="post").status_code == 405
+
+
+def test_repeated_question_is_answered_from_the_cache(llm: FakeLLM) -> None:
+    _, first = request_chat(payload={"question": "Frete grátis?"})
+
+    _, second = request_chat(payload={"question": "  frete GRÁTIS  "})
+
+    assert len(llm.calls) == 1
+    assert answer_text(second) == answer_text(first) == "Resposta de teste."
+    assert second[0] == first[0]
+    assert second[-1] == ("done", {"answered": True})
+
+
+@override_settings(CHAT_DAILY_LIMIT_PER_BOT=1)
+def test_cached_answers_do_not_count_against_the_daily_limit() -> None:
+    assert request_chat(payload={"question": "frete grátis?"})[0].status_code == 200
+
+    cached, _ = request_chat(payload={"question": "frete grátis?"})
+    new_question, _ = request_chat(payload={"question": "trocas de livros?"})
+
+    assert cached.status_code == 200
+    assert new_question.status_code == 429
+
+
+@override_settings(CHAT_RATE_LIMIT_PER_MINUTE=1)
+def test_cached_answers_still_count_against_the_per_minute_limit() -> None:
+    assert request_chat(payload={"question": "frete grátis?"})[0].status_code == 200
+
+    response, _ = request_chat(payload={"question": "frete grátis?"})
+
+    assert response.status_code == 429
+
+
+def test_follow_up_questions_are_never_served_from_the_cache(llm: FakeLLM) -> None:
+    request_chat(payload={"question": "frete grátis?"})
+    history = [
+        {"role": "user", "content": "trocas de livros?"},
+        {"role": "assistant", "content": "Em até trinta dias [1]."},
+    ]
+
+    request_chat(payload={"question": "frete grátis?", "history": history})
+
+    assert len(llm.calls) == 2
+
+
+def test_changing_the_documents_starts_a_fresh_cache(
+    llm: FakeLLM, make_bot_package: BotPackageFactory, embedder: HashingEmbedder
+) -> None:
+    request_chat(payload={"question": "frete grátis?"})
+    changed = {
+        **LIVRARIA_DOCS,
+        "frete.md": "# Entregas\n\n## Frete\nFrete grátis acima de 200 reais.",
+    }
+    manifest = {
+        "slug": "livraria",
+        "name": "Livraria Página Viva",
+        "allowed_origins": [LIVRARIA_ORIGIN],
+        "max_distance": 0.9,
+    }
+    load_bot_package(make_bot_package("livraria", docs=changed, manifest=manifest), embedder)
+
+    request_chat(payload={"question": "frete grátis?"})
+
+    assert len(llm.calls) == 2
+
+
+def test_reloading_unchanged_documents_keeps_the_cache(
+    llm: FakeLLM, make_bot_package: BotPackageFactory, embedder: HashingEmbedder
+) -> None:
+    """On the free hosting, load_bot runs at every wake-up; the cache must survive it."""
+    request_chat(payload={"question": "frete grátis?"})
+    manifest = {
+        "slug": "livraria",
+        "name": "Livraria Página Viva",
+        "allowed_origins": [LIVRARIA_ORIGIN],
+        "max_distance": 0.9,
+    }
+    load_bot_package(make_bot_package("livraria", docs=LIVRARIA_DOCS, manifest=manifest), embedder)
+
+    request_chat(payload={"question": "frete grátis?"})
+
+    assert len(llm.calls) == 1
