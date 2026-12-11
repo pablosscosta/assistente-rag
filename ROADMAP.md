@@ -31,12 +31,12 @@
 - [x] Perguntas de teste por bot (`eval.toml`): respondíveis, fora do assunto, com premissa errada e tentativas de manipulação.
 - [x] Comando `run_eval`: busca (posição, distância, MRR) e resposta (fatos, citação, recusa quando deve e só quando deve), com relatório em `docs/eval/`.
 - [x] Prompt ajustado para perguntas com premissa errada ("Não, a partir dos 4 meses [1]"), distância máxima calibrada (0,55) e temperatura baixa: de 29 para 31 de 32 no modelo local (ADR 0007).
-- [ ] Avaliar os modelos do Groq com as mesmas perguntas e escolher o da demonstração (no deploy).
+- [x] Avaliar os modelos do Groq com as mesmas perguntas e escolher o da demonstração: `gpt-oss-20b`, modelo de produção, com cerca de 290 respostas/dia no plano gratuito (ADR 0004).
 
 **Entrega**
 - [x] CI do backend e do widget.
 - [x] Preparação do deploy: `render.yaml` (API + site estático), configurações de produção e `/api/health`.
-- [ ] Deploy no Render + Neon + Groq + Cloudflare e avaliação dos modelos do Groq.
+- [ ] Deploy no Render + Neon + Groq + Cloudflare.
 - [ ] README com o link da demonstração; vídeo de demonstração.
 
 ## Fase 2: dados ao vivo e acoplamento
