@@ -17,7 +17,7 @@ Opções conferidas em 2026-12-01 (limites de planos gratuitos mudam; os número
 | Onde o modelo roda | Limite gratuito | Ao passar do limite |
 |---|---|---|
 | Ollama, na máquina do desenvolvedor | sem limite (usa a máquina local) | — |
-| Groq (gpt-oss-120b, Llama 3.3 70B) | cerca de 1.000 requisições/dia e 30/minuto | erro 429, sem cobrança |
+| Groq (gpt-oss-120b, Llama 3.3 70B) | cerca de 1.000 requisições/dia e 30/minuto (conferido em 2026-12-11: ver a decisão) | erro 429, sem cobrança |
 | OpenRouter, modelos `:free` | 50 requisições/dia sem créditos comprados | erro 429 |
 | Cloudflare Workers AI | 10 mil "neurons"/dia | erro |
 
@@ -27,6 +27,15 @@ Opções conferidas em 2026-12-01 (limites de planos gratuitos mudam; os número
   - **desenvolvimento:** Ollama, na máquina local;
   - **demonstração:** Groq, no plano gratuito.
   O modelo da demonstração é escolhido pela avaliação ([ADR 0007](0007-avaliacao-das-respostas.md)), comparando candidatos como gpt-oss, Llama, Qwen e Gemma.
+- **Modelo da demonstração: `openai/gpt-oss-20b` no Groq** (revisão de 2026-12-11). Limites do plano gratuito conferidos no painel da conta: por modelo, 30 requisições/minuto, 1.000/dia, 8 mil tokens/minuto e **200 mil tokens/dia**; o limite que pesa é o de tokens por dia. Consumo medido com o prompt real, em 10 perguntas, e avaliação completa de 32 perguntas:
+
+  | Modelo | Tokens por resposta (sem histórico) | Respostas/dia | Avaliação | Situação no Groq |
+  |---|---|---|---|---|
+  | `gpt-oss-120b` | 664 | ~300 | — (citou `【4】` em vez de `[4]`) | produção |
+  | `gpt-oss-20b` | 692 | ~290 | [31/32](../eval/2026-12-11-groq-gpt-oss-20b.md) (a falha era a verificação: aceitava "8h", não "8 h") | **produção** |
+  | `qwen3.8-27b` | 562 | ~356 | [32/32](../eval/2026-12-11-groq-qwen3.8-27b.md) | prévia |
+
+  A qualidade empatou; decidiu a estabilidade: o Groq avisa que modelos de prévia podem ser descontinuados com pouco aviso, o que derrubaria a demonstração em silêncio. O `gpt-oss-20b` também é o mais barato se a demonstração um dia usar um plano pago. As respostas levam cerca de 1 s (20 a 50 s no modelo local).
 - **Modelo local: `gemma3:4b`.** Em 2026-12-02, três modelos foram comparados numa máquina sem GPU, com as mesmas três perguntas, o prompt e as fontes reais da API ([`scripts/compare_llms.py`](../../scripts/compare_llms.py)):
 
   | Modelo | Tempo total por resposta | Acertos |

@@ -53,7 +53,7 @@ must_include = ["70"]
 kind = "answerable"
 question = "Que cuidados preciso ter antes da castração?"
 sources = ["docs/cirurgias.md"]
-must_include = ["8 horas|8h|oito horas"]
+must_include = ["8 horas|8h|8 h|oito horas"]
 
 [[case]]
 kind = "answerable"

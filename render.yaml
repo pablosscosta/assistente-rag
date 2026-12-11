@@ -44,9 +44,15 @@ services:
         value: "@cf/baai/bge-m3"
       - key: LLM_BASE_URL
         value: https://api.groq.com/openai/v1
-      # Chosen by the evaluation against the deployed demo (docs/adr/0004).
+      # A production (not preview) model, chosen by the evaluation (docs/adr/0004).
       - key: LLM_MODEL
-        value: openai/gpt-oss-120b
+        value: openai/gpt-oss-20b
+      # Groq's free plan allows 200K tokens/day per model; an answer takes about 700 tokens
+      # without history and up to about 1,700 with it (about 1,000 on average). 75 per bot
+      # (150 in all, about 150K tokens) stays below the provider's limit, so visitors see our
+      # daily-limit message instead of an error (ADR 0009). Cached answers do not count.
+      - key: CHAT_DAILY_LIMIT_PER_BOT
+        value: "75"
       # Render's proxy appends the visitor's address to X-Forwarded-For (checked at deploy).
       - key: CHAT_TRUSTED_PROXIES
         value: "1"
