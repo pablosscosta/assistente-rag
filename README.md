@@ -12,11 +12,13 @@ Chatbot de IA open source que qualquer site embute com uma tag `<script>`: ele r
 
 ## Demonstração
 
-O projeto ainda não tem deploy; a demonstração roda na sua máquina: veja [Como rodar localmente](#como-rodar-localmente).
+**Acesse: [assistente-rag-demo.onrender.com](https://assistente-rag-demo.onrender.com)**
 
-Ela tem **dois sites fictícios** de assuntos bem diferentes, uma livraria e uma clínica veterinária ([`widget/demo`](widget/demo/)), com documentos também fictícios ([`demo/bots`](demo/bots/)). Os dois usam o mesmo widget, cada um com o seu bot: a livraria responde sobre trocas e entregas, a clínica sobre vacinas e preços, e nenhuma responde sobre o assunto da outra.
+A demonstração tem **dois sites fictícios** de assuntos bem diferentes, uma livraria e uma clínica veterinária ([`widget/demo`](widget/demo/)), com documentos também fictícios ([`demo/bots`](demo/bots/)). Os dois usam o mesmo widget, cada um com o seu bot: a livraria responde sobre trocas e entregas, a clínica sobre vacinas e preços, e nenhuma responde sobre o assunto da outra.
 
-Com o modelo local (`gemma3:4b` rodando na CPU), uma resposta leva cerca de meio minuto; o widget avisa que está pensando. As recusas ("não encontrei") saem na hora, porque não chamam o modelo.
+Na demonstração publicada, as respostas vêm do `gpt-oss-20b` pelo Groq e levam cerca de 1 segundo. A API usa o plano gratuito do Render e dorme depois de 15 minutos sem acesso: a primeira pergunta depois disso leva cerca de um minuto, e o widget avisa que o servidor está acordando. Para caber no plano gratuito do Groq, cada bot responde até 75 perguntas por dia; as repetidas vêm do cache e não contam.
+
+Rodando na sua máquina ([Como rodar localmente](#como-rodar-localmente)), com o modelo local (`gemma3:4b` na CPU), uma resposta leva cerca de meio minuto. Nos dois casos, as recusas ("não encontrei") saem na hora, porque não chamam o modelo.
 
 ## Funcionalidades
 
@@ -164,12 +166,13 @@ O CI roda em PRs e pushes na `main`, separado por pasta: o do backend quando mud
 - **Streaming de verdade exige código assíncrono:** sob ASGI, o Django lê um iterador síncrono inteiro antes de enviar; por isso a conversa usa uma view assíncrona com `AsyncOpenAI`, e o `runserver` (WSGI) não serve para testá-la ([ADR 0009](docs/adr/0009-api-de-conversa.md)).
 - **Testar dentro do Shadow DOM:** o jsdom guarda o estilo calculado antigo depois de mudanças dentro do Shadow DOM, e o `user-event` envia as teclas para o elemento hospedeiro. Os testes consultam por texto e rótulo, conferem o atributo `hidden` e digitam com `fireEvent` direto na caixa de texto; a validação final foi no navegador.
 - **Recusar antes de chamar o modelo:** se nenhum trecho estiver perto o bastante da pergunta, a resposta "não encontrei" sai na hora; o modelo não tem chance de inventar e a cota gratuita não é gasta ([ADR 0009](docs/adr/0009-api-de-conversa.md)).
+- **Capacidade calculada pelo consumo medido:** o limite do plano gratuito do Groq é de tokens por dia, não de perguntas. Medindo o prompt real, cada resposta gasta cerca de 700 tokens; daí saem o teto diário da demonstração e a escolha do `gpt-oss-20b`, que empatou em qualidade com o melhor candidato mas é modelo de produção, não de prévia ([ADR 0004](docs/adr/0004-llm-e-embeddings.md)).
 
 Todas as decisões estão em [docs/adr](docs/adr/).
 
 ## Próximos passos
 
-O deploy da demonstração (Render + Neon + Groq + Cloudflare, já descrito no [`render.yaml`](render.yaml)) e o vídeo de demonstração estão no [ROADMAP](ROADMAP.md).
+O vídeo de demonstração, a ingestão de documentos pela API e o acoplamento a um app real estão no [ROADMAP](ROADMAP.md).
 
 ## Licença
 

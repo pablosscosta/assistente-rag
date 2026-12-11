@@ -36,8 +36,9 @@
 **Entrega**
 - [x] CI do backend e do widget.
 - [x] Preparação do deploy: `render.yaml` (API + site estático), configurações de produção e `/api/health`.
-- [ ] Deploy no Render + Neon + Groq + Cloudflare.
-- [ ] README com o link da demonstração; vídeo de demonstração.
+- [x] Deploy no Render + Neon + Groq + Cloudflare: [assistente-rag-demo.onrender.com](https://assistente-rag-demo.onrender.com).
+- [x] README com o link da demonstração.
+- [ ] Vídeo de demonstração.
 
 ## Fase 2: dados ao vivo e acoplamento
 
